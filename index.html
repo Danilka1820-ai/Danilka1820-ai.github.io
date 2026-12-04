@@ -673,7 +673,7 @@ to{opacity:1; transform:none}
 .tv__next{ right:-4px; }
 .tv__nav[disabled]{ opacity:.3; cursor:default; }
 .tv__cap{ font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-2); text-align:center; transition:opacity .25s ease; }
-.tv__bar{ display:flex; align-items:center; gap:8px; width:100%; max-width:720px; min-width:0; padding:8px 12px; border-radius:22px; background:var(--glass-tint); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); border:1px solid var(--glass-stroke); box-shadow:var(--glass-drop), var(--glass-glow); transition:opacity .25s ease; }
+.tv__bar{ display:flex; align-items:center; gap:8px; width:100%; max-width:900px; min-width:0; padding:8px 12px; border-radius:22px; background:var(--glass-tint); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); border:1px solid var(--glass-stroke); box-shadow:var(--glass-drop), var(--glass-glow); transition:opacity .25s ease; }
 .pl__btn{ flex:0 0 auto; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:0; background:transparent; cursor:pointer; font-family:var(--mono); font-size:14px; line-height:1; color:var(--ink); transition:background .2s; }
 .pl__btn:hover{ background:rgba(17,21,27,.08); }
 .pl__btn[disabled]{ opacity:.35; cursor:default; }
@@ -700,7 +700,7 @@ to{opacity:1; transform:none}
 .tv__qualityOption[aria-checked="true"]{ color:var(--lamp); background:rgba(166,55,38,.08); }
 .tv__qualitySize{ color:var(--ink-2); font-weight:400; }
 /* На узком экране дорожке в одном ряду с кнопками остаётся десяток точек —
-   перематывать пальцем нечего. Отправляем её на свою строку. */ @media (max-width:700px){ /* Кнопки по центру и с просветом между строками: на самых узких экранах ряд
+   перематывать пальцем нечего. Отправляем её на свою строку. */ @media (max-width:900px){ /* Кнопки по центру и с просветом между строками: на самых узких экранах ряд
      из семи всё равно не помещается, и без этого последняя пара сваливалась
      влево, оставляя половину строки пустой — выглядело поломкой, а не строем. */ .tv__bar{ flex-wrap:wrap; row-gap:4px; gap:3px; justify-content:center; }
 /* Дорожка и время делят верхнюю строку, кнопкам достаётся нижняя целиком.
@@ -731,7 +731,7 @@ to{opacity:1; transform:none}
    sizeStage. Тот же --tv-cap, что и в оконном режиме (см. .tv__win--round
    .pl__stage выше) — разница только в доступной высоте экрана. */ .tv.is-fs .tv__win--round .tv__stage, .tv__win--round:fullscreen .tv__stage{ width:min(96vh, 96vw, var(--tv-cap, 96vw)); height:min(96vh, 96vw, var(--tv-cap, 96vw)); aspect-ratio:1/1; margin:auto; border-radius:50%; }
 .tv.is-fs .tv__win--round .tv__video{ object-fit:cover; }
-/* Управление ложится поверх кадра. */ .tv.is-fs .tv__bar, .tv__win:fullscreen .tv__bar{ position:absolute; left:50%; bottom:24px; transform:translateX(-50%); width:min(720px,92vw); z-index:3; }
+/* Управление ложится поверх кадра. */ .tv.is-fs .tv__bar, .tv__win:fullscreen .tv__bar{ position:absolute; left:50%; bottom:24px; transform:translateX(-50%); width:min(900px,92vw); z-index:3; }
 .tv.is-fs .tv__cap, .tv__win:fullscreen .tv__cap{ position:absolute; left:0; right:0; top:18px; z-index:3; color:color-mix(in srgb, var(--ink-inverse) 80%, transparent); }
 .tv.is-fs .tv__close, .tv__win:fullscreen .tv__close{ top:16px; right:16px; }
 .tv.is-fs .tv__nav, .tv__win:fullscreen .tv__nav{ margin-top:-23px; }
@@ -1023,7 +1023,125 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
 }
 @media (max-width:560px){ .project-grid,.project-video-shelf{ grid-template-columns:1fr; }
 .project-tv__head{ align-items:flex-start; flex-direction:column; gap:var(--s1); }
-}</style>
+}
+/* Плеер: сенсорные цели не уменьшаются вместе с экраном, а элементы
+   управления перестраиваются на дополнительные строки. */
+.pl__track{ min-height:24px; }
+.pl__cap{ display:flex; align-items:center; flex-wrap:wrap; gap:var(--s1); }
+.pl__watched{ color:var(--lamp-ink); font-size:10px; letter-spacing:.08em; }
+.pl.is-watched .pl__stage{ border-color:rgba(229,167,107,.7); }
+.tv__stage{ max-height:68dvh; }
+.tv__win{ max-height:100dvh; padding-left:max(8px,env(safe-area-inset-left,0px)); padding-right:max(8px,env(safe-area-inset-right,0px)); }
+.tv__close{ right:calc(clamp(8px,4vw,56px) + env(safe-area-inset-right,0px)); }
+.tv__bar{ box-sizing:border-box; }
+.tv__ended,.tv__resume,.tv__help{
+  position:absolute; z-index:4; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:var(--s2); padding:var(--s4);
+  text-align:center; color:var(--ink-inverse);
+  background:rgba(8,12,17,.78); -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+}
+.tv__ended[hidden],.tv__resume[hidden],.tv__help[hidden]{ display:none; }
+.tv__ended p,.tv__resume p,.tv__help p{ margin:0; }
+.tv__endedActions{ display:flex; flex-wrap:wrap; justify-content:center; gap:var(--s1); }
+.tv__ended button,.tv__resume button,.tv__help button{
+  min-width:44px; min-height:44px; padding:var(--s1) var(--s2);
+  border:1px solid var(--glass-stroke); border-radius:999px;
+  background:var(--glass-tint); color:var(--ink); cursor:pointer;
+  font:500 12px/1.3 var(--mono);
+}
+.tv__ended button:hover,.tv__resume button:hover,.tv__help button:hover{ background:rgba(255,255,255,.2); }
+.tv__countdown{ color:var(--ink-2); font:12px/1.5 var(--mono); }
+.tv__countdown button{ margin-left:var(--s1); }
+.tv__help{ position:fixed; z-index:101; top:max(16px,env(safe-area-inset-top,0px)); left:50%;
+  right:auto; bottom:auto; transform:translateX(-50%);
+  width:min(460px,calc(100vw - 32px)); max-height:min(70dvh,calc(100dvh - 32px)); overflow:auto;
+  margin:0; border:1px solid var(--glass-stroke); border-radius:20px;
+  background:var(--glass-panel); box-shadow:var(--glass-drop-elevated),var(--glass-glow);
+  color:var(--ink); text-align:left;
+}
+.tv__help h2{ margin:0; font:500 14px/1.4 var(--mono); }
+.tv__help p{ color:var(--ink-2); font-size:14px; line-height:1.55; }
+.tv__gesture{
+  position:absolute; z-index:3; top:50%; width:88px; height:88px; margin-top:-44px;
+  display:flex; align-items:center; justify-content:center; border-radius:50%;
+  border:1px solid rgba(255,255,255,.55); background:rgba(17,21,27,.64);
+  color:var(--ink-inverse); font:500 14px var(--mono); opacity:0;
+  pointer-events:none; transform:translate(-50%,8px) scale(.8);
+}
+.tv__gesture.is-visible{ animation:tvGesture .72s ease-out forwards; }
+@keyframes tvGesture{ 15%{opacity:1;transform:translate(-50%,0) scale(1)}
+  75%{opacity:.9} 100%{opacity:0;transform:translate(-50%,-8px) scale(1.05)} }
+.tv.is-theater .tv__win{ max-width:min(1440px,98vw); }
+.tv.is-theater .tv__stage{ width:min(100%,94vw); max-height:78dvh; }
+.tv.is-controls-hidden .tv__bar,.tv.is-controls-hidden .tv__cap,
+.tv.is-controls-hidden .tv__close,.tv.is-controls-hidden .tv__nav{
+  visibility:hidden; opacity:0; pointer-events:none;
+}
+.tv.is-resuming .tv__bar{ pointer-events:none; opacity:.35; }
+.ph__stage{ touch-action:none; }
+.ph__nav{
+  position:absolute; z-index:2; top:50%; width:48px; height:48px;
+  display:flex; align-items:center; justify-content:center;
+  border:1px solid var(--glass-stroke); border-radius:50%;
+  background:var(--glass-tint); color:var(--ink); font-size:24px;
+  box-shadow:var(--glass-drop),var(--glass-glow); cursor:pointer;
+}
+.ph__prev{ left:max(8px,env(safe-area-inset-left,0px)); }
+.ph__next{ right:max(8px,env(safe-area-inset-right,0px)); }
+.ph__count{ color:var(--ink-2); font:11px var(--mono); }
+.feed__reset{ display:block; margin-top:var(--s2); min-height:44px; padding:var(--s1) var(--s2);
+  border:1px solid var(--glass-stroke); border-radius:999px; background:var(--glass-tint);
+  color:var(--ink); cursor:pointer; font:500 11px var(--mono); }
+.feed-skeleton{ display:grid; gap:var(--s3); }
+.skeleton-entry{ min-height:192px; display:grid; grid-template-columns:var(--rail) minmax(0,1fr);
+  gap:var(--s4); padding:var(--s4); border:1px solid var(--pane-edge);
+  border-radius:var(--pane-round); background:var(--pane); }
+.skeleton-entry__meta,.skeleton-entry__body{ display:grid; align-content:start; gap:var(--s2); }
+.skeleton-line{ height:14px; border-radius:999px; background:rgba(196,213,229,.13); }
+.skeleton-line--short{ width:42%; }
+.skeleton-line--medium{ width:68%; }
+.skeleton-line--long{ width:88%; }
+.skeleton-line--title{ height:22px; width:56%; margin-bottom:var(--s1); }
+.skeleton-line--media{ height:68px; width:min(100%,560px); border-radius:8px; }
+.skeleton-line{ animation:skeletonPulse 1.4s ease-in-out infinite alternate; }
+@keyframes skeletonPulse{ to{opacity:.45} }
+@media (max-width:720px){
+  .skeleton-entry{ grid-template-columns:1fr; gap:var(--s2); padding:var(--s3); }
+  .skeleton-entry__meta{ display:flex; }
+  .skeleton-entry__meta .skeleton-line{ width:64px; }
+}
+@media (hover:none),(pointer:coarse){
+  .pl__btn,.ph__zoom .pl__btn{ width:44px; height:44px; }
+  .tv__bar{ gap:4px; padding:8px; }
+  .tv__close,.tv__nav,.ph__nav{ min-width:44px; min-height:44px; }
+  .tv__again,.tv__qualityOption{ min-height:44px; }
+}
+.tv__again{ min-height:44px; padding:var(--s1) var(--s2); }
+.tv__stage{ touch-action:none; }
+@media (max-width:900px){
+  .tv__bar .pl__track{ min-height:24px; }
+  .tv.is-theater .tv__stage{ width:100%; max-height:72dvh; }
+}
+@media (max-height:500px) and (max-width:900px){
+  .tv__win{ gap:4px; padding-top:calc(4px + env(safe-area-inset-top,0px));
+    padding-bottom:calc(4px + env(safe-area-inset-bottom,0px)); }
+  .tv__stage{ max-height:calc(100dvh - 150px); }
+  .tv__bar{ row-gap:2px; padding:4px 8px; }
+  .tv__cap{ font-size:10px; }
+}
+@media (prefers-reduced-motion:reduce){
+  .skeleton-line{ animation:none; }
+  .tv__gesture.is-visible{ animation:none; opacity:1; transform:translate(-50%,0); }
+  .tv__win,.tv__bar,.tv__cap,.tv__close,.tv__nav,.pl__btn,.ph__nav{ transition:none; }
+}
+html.thin .tv__help,html.thin .tv__ended,html.thin .tv__resume{
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+@media (prefers-reduced-transparency:reduce){
+  .tv__help,.tv__ended,.tv__resume{ -webkit-backdrop-filter:none; backdrop-filter:none; }
+}
+</style>
 </head>
 
 <body>
@@ -1106,8 +1224,17 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
         <h2>Последнее</h2>
         <span class="label">Обновляется из Telegram</span>
       </div>
-      <div class="rail" id="latestRail">
-        <p class="feed__state">Загружаю записи…</p>
+      <div class="rail" id="latestRail" aria-busy="true">
+        <div class="feed-skeleton" aria-hidden="true">
+          <div class="skeleton-entry">
+            <div class="skeleton-entry__meta"><span class="skeleton-line skeleton-line--short"></span><span class="skeleton-line skeleton-line--short"></span></div>
+            <div class="skeleton-entry__body"><span class="skeleton-line skeleton-line--title"></span><span class="skeleton-line skeleton-line--long"></span><span class="skeleton-line skeleton-line--medium"></span></div>
+          </div>
+          <div class="skeleton-entry">
+            <div class="skeleton-entry__meta"><span class="skeleton-line skeleton-line--short"></span><span class="skeleton-line skeleton-line--short"></span></div>
+            <div class="skeleton-entry__body"><span class="skeleton-line skeleton-line--title"></span><span class="skeleton-line skeleton-line--long"></span><span class="skeleton-line skeleton-line--media"></span></div>
+          </div>
+        </div>
       </div>
       <div class="feed__foot rise">
         <a class="btn btn--ghost" href="#/dnevnik">Все записи →</a>
@@ -1130,8 +1257,21 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
       <div class="filters" id="filters" role="group" aria-label="Фильтр записей по рубрикам и хэштегам" aria-describedby="filterStatus" hidden></div>
       <p class="filters__status" id="filterStatus" aria-live="polite" hidden></p>
 
-      <div class="rail" id="rail" aria-live="polite">
-        <p class="feed__state">Загружаю записи…</p>
+      <div class="rail" id="rail" aria-live="polite" aria-busy="true">
+        <div class="feed-skeleton" aria-hidden="true">
+          <div class="skeleton-entry">
+            <div class="skeleton-entry__meta"><span class="skeleton-line skeleton-line--short"></span><span class="skeleton-line skeleton-line--short"></span></div>
+            <div class="skeleton-entry__body"><span class="skeleton-line skeleton-line--title"></span><span class="skeleton-line skeleton-line--long"></span><span class="skeleton-line skeleton-line--medium"></span></div>
+          </div>
+          <div class="skeleton-entry">
+            <div class="skeleton-entry__meta"><span class="skeleton-line skeleton-line--short"></span><span class="skeleton-line skeleton-line--short"></span></div>
+            <div class="skeleton-entry__body"><span class="skeleton-line skeleton-line--title"></span><span class="skeleton-line skeleton-line--long"></span><span class="skeleton-line skeleton-line--media"></span></div>
+          </div>
+          <div class="skeleton-entry">
+            <div class="skeleton-entry__meta"><span class="skeleton-line skeleton-line--short"></span><span class="skeleton-line skeleton-line--short"></span></div>
+            <div class="skeleton-entry__body"><span class="skeleton-line skeleton-line--title"></span><span class="skeleton-line skeleton-line--long"></span><span class="skeleton-line skeleton-line--medium"></span></div>
+          </div>
+        </div>
       </div>
     </section>
   </div>
@@ -1242,8 +1382,10 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
         <span class="label">Откройте ролик для просмотра</span>
       </div>
       <p class="project-tv__intro">Плеер использует видео и облегчённые версии, сохранённые на сайте.</p>
-      <div class="project-video-shelf" id="projectVideoShelf" aria-live="polite">
-        <p class="feed__state">Загружаю видеоархив…</p>
+      <div class="project-video-shelf" id="projectVideoShelf" aria-live="polite" aria-busy="true">
+        <div class="feed-skeleton" aria-hidden="true"><div class="skeleton-entry">
+          <div class="skeleton-entry__body"><span class="skeleton-line skeleton-line--media"></span><span class="skeleton-line skeleton-line--short"></span></div>
+        </div></div>
       </div>
     </section>
   </div>
@@ -1712,6 +1854,11 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     if (!keepScroll) window.scrollTo({ top:0, behavior: reduce ? 'auto' : 'smooth' });
   }
 
+  var scrollPositions = {};
+  var pendingScrollRestore = null;
+  var postsRendered = false;
+  try { if (window.history && 'scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'; } catch(e){}
+
   showTab(tabByHash(), true);
   if (isOldFaqHash()) scrollToAboutFaq();
   // Смена адреса — это и кнопка «назад» в браузере тоже, не только клик по
@@ -1721,7 +1868,15 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
   // молча подменялся бы, а сама она зависала поверх с чужим aria-hidden на
   // основном содержимом и (для видео) с идущим по-прежнему звуком. Закрываем
   // явно, чтобы переход всегда возвращал по-настоящему чистую страницу.
-  window.addEventListener('hashchange', function(){
+  window.addEventListener('hashchange', function(event){
+    var oldHash = '';
+    try { oldHash = new URL(event.oldURL).hash || '#/glavnaya'; } catch(e){}
+    if (oldHash){
+      scrollPositions[oldHash] = window.scrollY;
+      try { sessionStorage.setItem('sarykov-scroll:' + oldHash, String(window.scrollY)); } catch(e){}
+    }
+    var newHash = location.hash || '#/glavnaya';
+    var backToDiary = /^#\/?dnevnik\/[^/?#]+$/.test(oldHash) && /^#\/?dnevnik$/.test(newHash);
     closeTheater();
     closePhoto();
     var pid = postIdFromHash();
@@ -1730,9 +1885,23 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     // конкретную запись или на бывшую страницу «Вопросы» — вместо этого
     // докручивает к нужному месту (см. ниже), поэтому здесь верх страницы
     // сбрасывать не нужно.
-    showTab(tabByHash(), !!pid || oldFaq);
+    showTab(tabByHash(), !!pid || oldFaq || backToDiary);
     if (pid) scrollToPost(pid);
     else if (oldFaq) scrollToAboutFaq();
+    else if (backToDiary){
+      var saved = scrollPositions['#/dnevnik'];
+      try{
+        var stored = sessionStorage.getItem('sarykov-scroll:#/dnevnik');
+        if (stored !== null && isFinite(Number(stored))) saved = Number(stored);
+      }catch(e){}
+      if (typeof saved === 'number' && isFinite(saved)){
+        pendingScrollRestore = saved;
+        if (postsRendered){
+          window.scrollTo({ top:saved, behavior:'auto' });
+          pendingScrollRestore = null;
+        }
+      }
+    }
   });
 
   /* ── записи дневника ──
@@ -1858,6 +2027,8 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
   var SKIP = 5;                       // на сколько прыгают кнопки перемотки
   var SPEEDS = [1, 1.25, 1.5, 2, 0.5];
   var PREFS = 'sarykov-player';       // громкость и скорость помним между заходами
+  var PROGRESS = 'sarykov-video-progress';
+  var WATCHED = 'sarykov-video-watched';
 
   /* ─── Окно просмотра ───
      Одно на всю страницу: ролик в нём один и тот же элемент, меняется только
@@ -1873,7 +2044,37 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     try { return JSON.parse(localStorage.getItem(PREFS)) || {}; } catch (e){ return {}; }
   }
   function savePrefs(next){
-    try { localStorage.setItem(PREFS, JSON.stringify(next)); } catch (e){}
+    try { localStorage.setItem(PREFS, JSON.stringify(Object.assign({}, loadPrefs(), next))); } catch (e){}
+  }
+  function loadMap(key){
+    try{
+      var value = JSON.parse(localStorage.getItem(key)) || {};
+      return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    }catch(e){ return {}; }
+  }
+  function saveMap(key, value){
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e){}
+  }
+  function progressKey(entry){
+    return (entry.postId || 'video') + ':' + entry.item.src;
+  }
+  function refreshWatchedPost(postId){
+    [].slice.call(document.querySelectorAll('.pl[data-post-id]')).forEach(function(button){
+      if (button.dataset.postId !== postId) return;
+      var watched = !!loadMap(WATCHED)[postId];
+      button.classList.toggle('is-watched', watched);
+      var badge = button.querySelector('.pl__watched');
+      if (badge) badge.hidden = !watched;
+      var label = button.dataset.baseLabel || button.getAttribute('aria-label');
+      button.setAttribute('aria-label', label + (watched ? ' · Досмотрено' : ''));
+    });
+  }
+  function markPostWatched(postId){
+    if (!postId) return;
+    var watched = loadMap(WATCHED);
+    watched[postId] = true;
+    saveMap(WATCHED, watched);
+    refreshWatchedPost(postId);
   }
 
   function clockText(sec){
@@ -1898,15 +2099,29 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
         '<button type="button" class="tv__nav tv__prev" aria-label="Предыдущее видео">‹</button>' +
         '<button type="button" class="tv__nav tv__next" aria-label="Следующее видео">›</button>' +
         '<div class="tv__stage">' +
-          '<video class="tv__video" playsinline preload="metadata" controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback></video>' +
+          '<video class="tv__video" playsinline preload="metadata" controlsList="nodownload noremoteplayback" disableRemotePlayback></video>' +
           '<button type="button" class="tv__big" aria-label="Проиграть"><span aria-hidden="true">▶</span></button>' +
           '<div class="tv__wait" aria-hidden="true"></div>' +
           '<div class="tv__note" role="status" aria-live="polite" hidden></div>' +
-          '<div class="tv__fail" role="status"><span class="tv__failText"></span>' +
-            '<button type="button" class="tv__again">Попробовать снова</button>' +
-            '<a class="tv__failLink" href="#" target="_blank" rel="noopener">Открыть файл напрямую</a></div>' +
+          '<div class="tv__fail" role="alert"><span class="tv__failText"></span>' +
+            '<button type="button" class="tv__again">Повторить попытку</button></div>' +
+          '<div class="tv__ended" hidden>' +
+            '<p>Видео закончено</p>' +
+            '<div class="tv__endedActions"><button type="button" class="tv__replay">Повторить</button>' +
+              '<button type="button" class="tv__nextEnded">Следующее видео</button></div>' +
+            '<p class="tv__countdown" hidden><span class="tv__countdownLabel"></span>' +
+              '<button type="button" class="tv__cancelNext">Отмена</button></p></div>' +
+          '<div class="tv__resume" hidden><p class="tv__resumeText"></p>' +
+            '<div class="tv__endedActions"><button type="button" class="tv__continue">Продолжить</button>' +
+              '<button type="button" class="tv__restart">Сначала</button></div></div>' +
+          '<div class="tv__gesture" aria-hidden="true"></div>' +
         '</div>' +
         '<div class="tv__cap"></div>' +
+        '<div class="tv__help" role="dialog" aria-label="Справка по клавишам" hidden>' +
+          '<h2>Управление плеером</h2>' +
+          '<p>Пробел / K — пауза · J / L — −/+10 с · ← / → — −/+5 с · ↑ / ↓ — громкость · M — звук</p>' +
+          '<p>F — полный экран · T — режим кино · N / P — следующее / предыдущее · 0–9 — позиция · , / . — кадр · Shift + &lt; / &gt; — скорость · Esc — закрыть</p>' +
+          '<button type="button" class="tv__helpClose">Понятно</button></div>' +
         '<div class="tv__bar">' +
           '<button type="button" class="pl__btn tv__back" aria-label="Назад на 5 секунд"><span aria-hidden="true">↺</span></button>' +
           '<button type="button" class="pl__btn tv__play" aria-label="Проиграть"><span aria-hidden="true">▶</span></button>' +
@@ -1923,6 +2138,10 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
           '</div>' +
           '<button type="button" class="pl__btn tv__sound" aria-label="Выключить звук"><span aria-hidden="true">♪</span></button>' +
           '<input class="tv__vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Громкость">' +
+          '<button type="button" class="pl__btn tv__theatre" aria-label="Режим кино" aria-pressed="false"><span aria-hidden="true">▣</span></button>' +
+          '<button type="button" class="pl__btn tv__pip" aria-label="Картинка в картинке" hidden><span aria-hidden="true">▣</span></button>' +
+          '<button type="button" class="pl__btn tv__autonext" aria-label="Автопереход выключен" aria-pressed="false"><span aria-hidden="true">⏭</span></button>' +
+          '<button type="button" class="pl__btn tv__helpBtn" aria-label="Справка по клавишам"><span aria-hidden="true">?</span></button>' +
           '<button type="button" class="pl__btn tv__full" aria-label="Во весь экран"><span aria-hidden="true">⛶</span></button>' +
         '</div>' +
       '</div>';
@@ -1945,8 +2164,16 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     var volEl = root.querySelector('.tv__vol');
     var backBtn = root.querySelector('.tv__back');
     var fwdBtn = root.querySelector('.tv__fwd');
+    var autoNextBtn = root.querySelector('.tv__autonext');
+    var endedScreen = root.querySelector('.tv__ended');
+    var countdownText = root.querySelector('.tv__countdown');
+    var resumeScreen = root.querySelector('.tv__resume');
+    var pipBtn = root.querySelector('.tv__pip');
+    var helpPanel = root.querySelector('.tv__help');
 
     var dragging = false, dragPart = 0;
+    var nextCountdownTimer = null, nextCountdownValue = 0;
+    var lastProgressWrite = 0;
 
     // Запомненные с прошлого раза громкость и скорость.
     var prefs = loadPrefs();
@@ -1955,12 +2182,26 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     root.rate = SPEEDS.indexOf(prefs.rate) >= 0 ? prefs.rate : 1;
     root.level = 0;                        // какой уровень показан сейчас
     root.wanted = prefs.quality || 0;      // какой зритель выбрал руками
+    root.autoNext = prefs.autoNext === true;
+    root.resumePending = false;
+    root.resumeAt = 0;
+
+    var nativePip = document.pictureInPictureEnabled &&
+      typeof v.requestPictureInPicture === 'function';
+    var webkitPip = typeof v.webkitSupportsPresentationMode === 'function' &&
+      typeof v.webkitSetPresentationMode === 'function' &&
+      v.webkitSupportsPresentationMode('picture-in-picture');
+    pipBtn.hidden = !(nativePip || webkitPip);
+    autoNextBtn.setAttribute('aria-pressed', root.autoNext ? 'true' : 'false');
+    autoNextBtn.setAttribute('aria-label', root.autoNext ? 'Автопереход включён' : 'Автопереход выключен');
 
     function known(){ return isFinite(v.duration) && v.duration > 0; }
 
     function showIdle(repeat){
       root.classList.remove('is-playing', 'is-waiting');
       root.classList.toggle('is-ended', !!repeat);
+      endedScreen.hidden = !repeat;
+      if (!repeat) cancelNextCountdown();
       var glyph = repeat ? '↻' : '▶';
       var label = repeat ? 'Повторить видео'
         : (v.currentTime > 0.05 ? 'Продолжить видео' : 'Проиграть');
@@ -2000,8 +2241,10 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
         if (v.ended || (known() && v.currentTime >= v.duration - 0.05)){
           v.currentTime = 0;
           root.classList.remove('is-ended');
+          endedScreen.hidden = true;
           paint();
         }
+        cancelNextCountdown();
         v.play().catch(function(){});
       } else {
         v.pause();
@@ -2042,18 +2285,71 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
        возвращаем его как было: так одиночный тап отзывается сразу, без
        задержки на ожидание второго. */
     var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    var lastTap = 0, lastX = 0;
-    stage.addEventListener('click', function(e){
-      if (root.classList.contains('is-failed')) return;
-      var now = Date.now();
-      if (coarse && now - lastTap < 320 && Math.abs(e.clientX - lastX) < 60){
-        lastTap = 0;
-        toggle();                                    // отменяем переключение от первого тапа
-        var box = stage.getBoundingClientRect();
-        nudge(e.clientX - box.left < box.width / 2 ? -SKIP : SKIP);
+    var touchActionAt = 0, touchStart = null, lastTouchTap = null, touchTapTimer = null;
+    function toggleControls(show){
+      var shouldShow = typeof show === 'boolean' ? show : root.classList.contains('is-controls-hidden');
+      root.classList.toggle('is-controls-hidden', !shouldShow);
+      if (shouldShow) wake();
+    }
+    function showGesture(x, text){
+      var feedback = root.querySelector('.tv__gesture');
+      var box = stage.getBoundingClientRect();
+      feedback.textContent = text;
+      feedback.style.left = Math.max(16, Math.min(box.width - 16, x - box.left)) + 'px';
+      feedback.classList.remove('is-visible');
+      void feedback.offsetWidth;
+      feedback.classList.add('is-visible');
+      setTimeout(function(){ feedback.classList.remove('is-visible'); }, reduce ? 300 : 760);
+    }
+    stage.addEventListener('pointerdown', function(e){
+      if (e.pointerType !== 'touch') return;
+      touchStart = { x:e.clientX, y:e.clientY, at:Date.now() };
+    });
+    stage.addEventListener('pointerup', function(e){
+      if (!touchStart || e.pointerType !== 'touch') return;
+      var start = touchStart;
+      touchStart = null;
+      var dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)){
+        clearTimeout(touchTapTimer); touchTapTimer = null; lastTouchTap = null;
+        step(dx < 0 ? 1 : -1);
+        touchActionAt = Date.now();
         return;
       }
-      lastTap = now; lastX = e.clientX;
+      if (dy > 76 && dy > Math.abs(dx)){
+        clearTimeout(touchTapTimer); touchTapTimer = null; lastTouchTap = null;
+        closeTheater();
+        touchActionAt = Date.now();
+        return;
+      }
+      if (Math.abs(dx) > 12 || Math.abs(dy) > 12) return;
+      var now = Date.now();
+      if (lastTouchTap && now - lastTouchTap.at < 320 &&
+          Math.abs(e.clientX - lastTouchTap.x) < 44 &&
+          Math.abs(e.clientY - lastTouchTap.y) < 44){
+        clearTimeout(touchTapTimer); touchTapTimer = null; lastTouchTap = null;
+        var box = stage.getBoundingClientRect(), part = (e.clientX - box.left) / box.width;
+        if (part < 1 / 3){ nudge(-10); showGesture(e.clientX, '−10'); }
+        else if (part > 2 / 3){ nudge(10); showGesture(e.clientX, '+10'); }
+        else root.querySelector('.tv__full').click();
+        touchActionAt = Date.now();
+        return;
+      }
+      lastTouchTap = { x:e.clientX, y:e.clientY, at:now };
+      touchActionAt = now;
+      touchTapTimer = setTimeout(function(){
+        touchTapTimer = null;
+        lastTouchTap = null;
+        toggleControls();
+        touchActionAt = Date.now();
+      }, 280);
+    });
+    stage.addEventListener('pointercancel', function(){ touchStart = null; });
+    stage.addEventListener('click', function(e){
+      if (root.classList.contains('is-failed')) return;
+      if (e.target.closest('.tv__ended,.tv__resume,.tv__fail')) return;
+      if (coarse && Date.now() - touchActionAt < 500) return;
+      if (coarse){ toggleControls(); touchActionAt = Date.now(); return; }
       toggle();
     });
 
@@ -2062,10 +2358,14 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
       rateBtn.querySelector('span').textContent = root.rate + '×';
       rateBtn.setAttribute('aria-label', 'Скорость ' + root.rate + '×, нажмите чтобы сменить');
     }
-    rateBtn.addEventListener('click', function(){
-      root.rate = SPEEDS[(SPEEDS.indexOf(root.rate) + 1) % SPEEDS.length];
+    function changeRate(direction){
+      var index = SPEEDS.indexOf(root.rate);
+      root.rate = SPEEDS[(index + direction + SPEEDS.length) % SPEEDS.length];
       paintRate();
       remember();
+    }
+    rateBtn.addEventListener('click', function(){
+      changeRate(1);
     });
 
     function paintSound(){
@@ -2077,6 +2377,38 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     function remember(){
       savePrefs({ volume: v.volume, muted: v.muted, rate: root.rate, quality: root.wanted });
     }
+    function paintAutoNext(){
+      autoNextBtn.setAttribute('aria-pressed', root.autoNext ? 'true' : 'false');
+      autoNextBtn.setAttribute('aria-label', root.autoNext ? 'Автопереход включён' : 'Автопереход выключен');
+      autoNextBtn.title = root.autoNext ? 'Автопереход: включён' : 'Автопереход: выключен';
+    }
+    autoNextBtn.addEventListener('click', function(){
+      root.autoNext = !root.autoNext;
+      paintAutoNext();
+      savePrefs({ autoNext: root.autoNext });
+      if (!root.autoNext) cancelNextCountdown();
+    });
+    root.querySelector('.tv__theatre').addEventListener('click', function(){
+      var enabled = root.classList.toggle('is-theater');
+      this.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    });
+    root.querySelector('.tv__helpBtn').addEventListener('click', function(){
+      helpPanel.hidden = !helpPanel.hidden;
+    });
+    root.querySelector('.tv__helpClose').addEventListener('click', function(){
+      helpPanel.hidden = true;
+      root.querySelector('.tv__helpBtn').focus();
+    });
+    pipBtn.addEventListener('click', function(){
+      try{
+        if (nativePip){
+          var request = v.requestPictureInPicture();
+          if (request && request.catch) request.catch(function(){ сказать('Не удалось открыть «Картинка в картинке»'); });
+        } else if (webkitPip){
+          v.webkitSetPresentationMode('picture-in-picture');
+        }
+      }catch(e){ сказать('Не удалось открыть «Картинка в картинке»'); }
+    });
     soundBtn.addEventListener('click', function(){ v.muted = !v.muted; paintSound(); remember(); });
     volEl.addEventListener('input', function(){
       v.volume = Number(volEl.value);
@@ -2133,9 +2465,21 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
         v.removeEventListener('loadedmetadata', ждётМету);
         ждётМету = null;
         paintRate();
-        if (isFinite(at) && at > 0) v.currentTime = at;
+        var target = isFinite(at) && at > 0 ? Math.min(at, Math.max(0, v.duration - 0.5)) : 0;
+        if (target > 0) v.currentTime = target;
         if (finishAfterLoad || (!play && known() && at >= v.duration - 0.05)) закончено();
-        else if (play) v.play().catch(function(){});
+        else if (root.resumePending && target > 2){
+          root.resumeAt = target;
+          resumeScreen.querySelector('.tv__resumeText').textContent =
+            'Продолжить с ' + clockText(target) + '?';
+          resumeScreen.hidden = false;
+          root.classList.add('is-resuming');
+        } else if (play) v.play().catch(function(){});
+        else{
+          root.resumePending = false;
+          resumeScreen.hidden = true;
+          root.classList.remove('is-resuming');
+        }
         paint();
         // Перелистнули на соседний ролик прямо в полном экране — телефон
         // разворачивался только один раз, при самом входе в fullscreen.
@@ -2173,6 +2517,77 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     var сторож = null, былоВремя = 0, молчитС = 0;
     var записка = root.querySelector('.tv__note');
     var записканаТаймер = null;
+    var countdownLabel = root.querySelector('.tv__countdownLabel');
+
+    function persistProgress(force){
+      var entry = tvList && tvList[tvIndex];
+      if (!entry || !known()) return;
+      var at = Math.max(0, v.currentTime);
+      if (!force && Math.abs(at - lastProgressWrite) < 5) return;
+      var progress = loadMap(PROGRESS), key = progressKey(entry);
+      if (at >= v.duration * 0.9) markPostWatched(entry.postId);
+      if (v.ended || at <= 2 || at >= v.duration - 2 || at >= v.duration * 0.9) delete progress[key];
+      else progress[key] = Math.round(at);
+      saveMap(PROGRESS, progress);
+      lastProgressWrite = at;
+    }
+    function clearProgress(entry){
+      var progress = loadMap(PROGRESS);
+      delete progress[progressKey(entry)];
+      saveMap(PROGRESS, progress);
+      lastProgressWrite = 0;
+    }
+    function cancelNextCountdown(){
+      if (nextCountdownTimer){ clearInterval(nextCountdownTimer); nextCountdownTimer = null; }
+      nextCountdownValue = 0;
+      countdownText.hidden = true;
+      endedScreen.querySelector('.tv__cancelNext').hidden = true;
+    }
+    function startNextCountdown(){
+      cancelNextCountdown();
+      if (!root.autoNext || !tvList || tvIndex < 0 || tvIndex >= tvList.length - 1) return;
+      nextCountdownValue = 5;
+      endedScreen.querySelector('.tv__cancelNext').hidden = false;
+      countdownText.hidden = false;
+      var tickCountdown = function(){
+        countdownLabel.textContent = 'Следующее видео через ' + nextCountdownValue + ' с.';
+        if (nextCountdownValue === 0){
+          cancelNextCountdown();
+          step(1);
+        } else {
+          nextCountdownValue--;
+        }
+      };
+      tickCountdown();
+      nextCountdownTimer = setInterval(tickCountdown, 1000);
+    }
+    endedScreen.querySelector('.tv__cancelNext').addEventListener('click', cancelNextCountdown);
+    root.querySelector('.tv__replay').addEventListener('click', function(){
+      cancelNextCountdown();
+      clearProgress(tvList[tvIndex]);
+      v.currentTime = 0;
+      endedScreen.hidden = true;
+      toggle();
+    });
+    root.querySelector('.tv__nextEnded').addEventListener('click', function(){
+      cancelNextCountdown();
+      step(1);
+    });
+    root.querySelector('.tv__continue').addEventListener('click', function(){
+      root.resumePending = false;
+      resumeScreen.hidden = true;
+      root.classList.remove('is-resuming');
+      v.play().catch(function(){});
+    });
+    root.querySelector('.tv__restart').addEventListener('click', function(){
+      var entry = tvList && tvList[tvIndex];
+      if (entry) clearProgress(entry);
+      root.resumePending = false;
+      resumeScreen.hidden = true;
+      root.classList.remove('is-resuming');
+      v.currentTime = 0;
+      v.play().catch(function(){});
+    });
 
     function сказать(текст){
       записка.textContent = текст;
@@ -2240,11 +2655,13 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
 
     function сдаться(){
       прекратить();
+      cancelNextCountdown();
+      resumeScreen.hidden = true;
+      root.classList.remove('is-resuming');
       root.classList.remove('is-waiting');
       root.classList.add('is-failed');
       root.querySelector('.tv__failText').textContent =
         navigator.onLine === false ? 'Нет связи — ролик не загрузился' : 'Ролик не грузится';
-      root.querySelector('.tv__failLink').href = v.currentSrc || v.src || '#';
       записка.hidden = true;
     }
 
@@ -2252,6 +2669,9 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
       var это = сейчас();
       if (!это) return;
       спасений = 0;
+      root.resumePending = false;
+      resumeScreen.hidden = true;
+      root.classList.remove('is-resuming');
       root.classList.remove('is-failed');
       root.classList.add('is-waiting');
       swap((это.all[root.level] || {}).src || это.entry.item.src, 0, true);
@@ -2430,6 +2850,11 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     };
     function закончено(){
       if (!v.paused) v.pause();
+      var endedEntry = tvList && tvList[tvIndex];
+      if (endedEntry){
+        markPostWatched(endedEntry.postId);
+        persistProgress(true);
+      }
       if (known()){
         place(1);
         timeEl.textContent = clockText(v.duration) + ' / ' + clockText(v.duration);
@@ -2437,6 +2862,7 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
         track.setAttribute('aria-valuetext', clockText(v.duration) + ' из ' + clockText(v.duration));
       }
       showIdle(true);
+      startNextCountdown();
       прекратить();
     }
     v.addEventListener('pause', stopped);
@@ -2450,7 +2876,7 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
       abled();
       paint();
     });
-    v.addEventListener('timeupdate', paint);
+    v.addEventListener('timeupdate', function(){ paint(); persistProgress(false); });
     v.addEventListener('progress', paint);
     v.addEventListener('waiting', function(){ root.classList.add('is-waiting'); сторожить(); });
     v.addEventListener('playing', function(){
@@ -2464,7 +2890,11 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     // Фоновая вкладка может заморозить таймеры и декодер не синхронно. Не
     // принимаем это за обрыв связи; при возвращении начинаем отсчёт заново.
     document.addEventListener('visibilitychange', function(){
-      if (document.hidden) прекратить();
+      if (document.hidden){
+        прекратить();
+        v.pause();
+        persistProgress(true);
+      }
       else if (!root.hidden && !v.paused) сторожить();
     });
 
@@ -2530,6 +2960,9 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     root.paintRate = paintRate;
     root.paintSound = paintSound;
     root.abled = abled;
+    root.persistProgress = persistProgress;
+    root.cancelNextCountdown = cancelNextCountdown;
+    root.changeRate = changeRate;
     return root;
   }
 
@@ -2541,11 +2974,12 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
       var post = normalize(raw);
       post.media.forEach(function(item){
         if ((item.type === 'video' || item.type === 'round') && clips.length < 6){
-          clips.push({ item:item, date:post.date });
+          clips.push({ item:item, date:post.date, postId:post.id });
         }
       });
     });
     shelf.innerHTML = '';
+    shelf.setAttribute('aria-busy', 'false');
     if (!clips.length){
       shelf.appendChild(Object.assign(document.createElement('p'), {
         className:'feed__empty',
@@ -2557,7 +2991,7 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     clips.forEach(function(clip, index){
       var card = document.createElement('article');
       card.className = 'project-video';
-      card.appendChild(buildPoster(clip.item, playerList, clip.date));
+      card.appendChild(buildPoster(clip.item, playerList, clip.date, clip.postId));
       var caption = document.createElement('div');
       caption.className = 'project-video__caption';
       var kind = document.createElement('span');
@@ -2686,11 +3120,16 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
   function showInTheater(index){
     var entry = tvList[index];
     if (!entry) return;
+    if (tvIndex >= 0) tv.persistProgress(true);
+    tv.cancelNextCountdown();
     tvIndex = index;
 
     var v = tv.video;
     v.pause();
-    tv.classList.remove('is-failed');
+    tv.classList.remove('is-failed','is-ended','is-resuming','is-controls-hidden');
+    tv.querySelector('.tv__help').hidden = true;
+    tv.querySelector('.tv__ended').hidden = true;
+    tv.querySelector('.tv__resume').hidden = true;
     tv.classList.add('is-waiting');
     tv.сброситьСпасение();
     // Уровень выбираем сами: по экономии трафика или по размеру экрана.
@@ -2699,7 +3138,11 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     sizeStage(entry);
     v.poster = entry.item.poster || '';
     v.loop = entry.item.type === 'round';
-    tv.swap((levels(entry.item)[tv.level] || {}).src || entry.item.src, 0, true);
+    var saved = Number(loadMap(PROGRESS)[progressKey(entry)]);
+    tv.resumePending = !loadMap(WATCHED)[entry.postId] && isFinite(saved) && saved > 3;
+    tv.resumeAt = tv.resumePending ? saved : 0;
+    tv.swap((levels(entry.item)[tv.level] || {}).src || entry.item.src,
+      tv.resumePending ? saved : 0, !tv.resumePending);
     tv.abled();
 
     tv.querySelector('.tv__cap').textContent =
@@ -2709,40 +3152,68 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     paintQuality(entry);
     tv.querySelector('.tv__prev').disabled = index === 0;
     tv.querySelector('.tv__next').disabled = index === tvList.length - 1;
+    tv.querySelector('.tv__nextEnded').disabled = index === tvList.length - 1;
     tv.paint();
+  }
+
+  function isEditableTarget(target){
+    if (!target) return false;
+    if (target.isContentEditable) return true;
+    return !!(target.closest && target.closest(
+      'input,textarea,select,[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]'));
   }
 
   function onTheaterKey(e){
     if (!tv || tv.hidden) return;
-    // Внутри дорожки и ползунка громкости стрелки принадлежат им самим.
-    var on = e.target;
-    if (on && (on.classList.contains('pl__track') || on.classList.contains('tv__vol'))) return;
+    if (isEditableTarget(e.target)) return;
+    // У слайдера перемотки и громкости остаётся нативное управление стрелками.
+    if (e.target.closest && e.target.closest('.pl__track,.tv__vol')) return;
     var v = tv.video, k = e.key;
-    // В полном экране первый Esc только сворачивает: закрывать окно заодно
-    // — значит терять место в ролике одним нажатием.
-    if (k === 'Escape'){ if (tv.inFullscreen()) tv.leaveFullscreen(); else closeTheater(); }
+    if (k === 'Escape'){
+      var help = tv.querySelector('.tv__help');
+      if (!help.hidden) help.hidden = true;
+      else if (tv.inFullscreen()) tv.leaveFullscreen();
+      else closeTheater();
+    }
     else if (k === 'ArrowRight'){ tv.nudge(SKIP); }
     else if (k === 'ArrowLeft'){ tv.nudge(-SKIP); }
-    else if (k === 'ArrowUp'){ v.volume = Math.min(1, v.volume + 0.1); v.muted = false; }
-    else if (k === 'ArrowDown'){ v.volume = Math.max(0, v.volume - 0.1); }
+    else if (k === 'ArrowUp'){ v.volume = Math.min(1, v.volume + 0.05); v.muted = false; tv.paintSound(); }
+    else if (k === 'ArrowDown'){ v.volume = Math.max(0, v.volume - 0.05); tv.paintSound(); }
+    else if (k === 'j' || k === 'J'){ tv.nudge(-10); }
+    else if (k === 'l' || k === 'L'){ tv.nudge(10); }
     else if (k === 'Home'){ tv.seekPart(0); }
     else if (k === 'End'){ tv.seekPart(1); }
-    else if (k === ' ' || k === 'k' || k === 'K'){ tv.toggle(); }
-    else if (k === 'm' || k === 'M'){ v.muted = !v.muted; }
+    else if (k === ' ' || e.code === 'Space' || k === 'k' || k === 'K'){ tv.toggle(); }
+    else if (k === 'm' || k === 'M'){ v.muted = !v.muted; tv.paintSound(); }
     else if (k === 'f' || k === 'F'){ tv.querySelector('.tv__full').click(); }
+    else if (k === 't' || k === 'T'){ tv.querySelector('.tv__theatre').click(); }
     else if (k === 'n' || k === 'N'){ step(1); return; }
     else if (k === 'p' || k === 'P'){ step(-1); return; }
+    else if (/^[0-9]$/.test(k)){ tv.seekPart(Number(k) / 10); }
+    else if (e.shiftKey && (k === '<' || e.code === 'Comma')){ tv.changeRate(-1); }
+    else if (e.shiftKey && (k === '>' || e.code === 'Period')){ tv.changeRate(1); }
+    else if (!e.shiftKey && (k === ',' || e.code === 'Comma') && v.paused){ tv.nudge(-1 / 30); }
+    else if (!e.shiftKey && (k === '.' || e.code === 'Period') && v.paused){ tv.nudge(1 / 30); }
+    else if (k === '?'){
+      var panel = tv.querySelector('.tv__help');
+      panel.hidden = !panel.hidden;
+    }
     else return;
     e.preventDefault();
+    if (k !== 'Escape') tv.classList.remove('is-controls-hidden');
   }
 
   function openTheater(list, index, opener){
     if (!tv){
       tv = buildTheater();
       document.addEventListener('keydown', onTheaterKey);
+      document.addEventListener('play', pauseCompetingVideos, true);
     }
     tvList = list;
     tvReturn = opener || null;
+    [].slice.call(document.querySelectorAll('video')).forEach(function(other){
+      if (other !== tv.video) other.pause();
+    });
     tv.hidden = false;
     document.body.style.overflow = 'hidden';
     // Пока окно открыто, страницы под ним для читалок экрана не существует.
@@ -2754,9 +3225,19 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     tv.querySelector('.tv__close').focus();
   }
 
+  function pauseCompetingVideos(event){
+    var playing = event.target;
+    if (!playing || playing.tagName !== 'VIDEO') return;
+    [].slice.call(document.querySelectorAll('video')).forEach(function(other){
+      if (other !== playing) other.pause();
+    });
+  }
+
   function closeTheater(){
     if (!tv || tv.hidden) return;
     var v = tv.video;
+    tv.persistProgress(true);
+    tv.cancelNextCountdown();
     // Сначала выходим из полного экрана: иначе браузер останется развёрнутым
     // на уже спрятанном окне и покажет страницу, из которой не выйти.
     tv.leaveFullscreen();
@@ -2764,7 +3245,7 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     v.pause();
     v.removeAttribute('src');
     v.load();
-    tv.classList.remove('is-waiting', 'is-failed');
+    tv.classList.remove('is-waiting','is-failed','is-ended','is-theater','is-resuming','is-controls-hidden');
     tv.hidden = true;
     document.body.style.overflow = '';
     var main = document.getElementById('main');
@@ -2772,13 +3253,23 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     if (tvReturn && tvReturn.focus) tvReturn.focus();
   }
 
+  function pauseTheaterWhenOffscreen(){
+    if (!tv || tv.hidden || tv.inFullscreen() || tv.video.paused || !tvReturn) return;
+    var box = tvReturn.getBoundingClientRect();
+    if (box.bottom <= 0 || box.top >= window.innerHeight){
+      tv.video.pause();
+      tv.persistProgress(true);
+    }
+  }
+  window.addEventListener('scroll', pauseTheaterWhenOffscreen, { passive:true });
+
   /* ─── Просмотр фото ───
      Клик по любой фотографии — в шапке или в ленте — открывает её крупно.
      Внутри можно приблизить и отдалить: колесо мыши, щипок двумя пальцами,
      двойное нажатие, кнопки ± — а потом таскать, пока приближено. Своё окно,
      не то же самое, что у видео: пихать сюда развилки плеера ради картинки
      не стоило. */
-  var ph = null, phReturn = null;
+  var ph = null, phReturn = null, phList = [], phIndex = 0;
   var phScale = 1, phX = 0, phY = 0;
   var PH_MAX = 4;
 
@@ -2791,10 +3282,13 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
       '<div class="ph__win" role="dialog" aria-modal="true" aria-label="Просмотр фото">' +
         '<button type="button" class="tv__close" aria-label="Закрыть">✕</button>' +
         '<div class="ph__stage">' +
+          '<button type="button" class="ph__nav ph__prev" aria-label="Предыдущее фото">‹</button>' +
           '<img class="ph__img" alt="" draggable="false">' +
+          '<button type="button" class="ph__nav ph__next" aria-label="Следующее фото">›</button>' +
         '</div>' +
         '<div class="ph__zoom">' +
           '<button type="button" class="pl__btn ph__out" aria-label="Уменьшить"><span aria-hidden="true">−</span></button>' +
+          '<span class="ph__count" aria-live="polite"></span>' +
           '<button type="button" class="pl__btn ph__in" aria-label="Увеличить"><span aria-hidden="true">+</span></button>' +
         '</div>' +
       '</div>';
@@ -2840,6 +3334,7 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     root.querySelector('.ph__in').addEventListener('click', function(){ zoomTo(phScale * 1.5); });
     root.querySelector('.ph__out').addEventListener('click', function(){ zoomTo(phScale / 1.5); });
     img.addEventListener('dblclick', function(e){
+      if (window.matchMedia && window.matchMedia('(pointer:coarse)').matches) return;
       zoomTo(phScale > 1 ? 1 : 2.5, e.clientX, e.clientY);
     });
 
@@ -2856,9 +3351,11 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
       var dx = a.x - b.x, dy = a.y - b.y;
       return Math.sqrt(dx * dx + dy * dy);
     }
-    var pinchStart = 0, dragFrom = null;
+    var pinchStart = 0, dragFrom = null, gestureStart = null, lastPhotoTap = null;
     stage.addEventListener('pointerdown', function(e){
+      if (e.target.closest && e.target.closest('.ph__nav')) return;
       stage.setPointerCapture(e.pointerId);
+      if (!ptsCount) gestureStart = { id:e.pointerId, x:e.clientX, y:e.clientY, at:Date.now(), moved:false, type:e.pointerType };
       if (!(e.pointerId in pts)) ptsCount++;
       pts[e.pointerId] = { x: e.clientX, y: e.clientY };
       if (ptsCount === 1 && phScale > 1) dragFrom = { x: e.clientX, y: e.clientY, px: phX, py: phY };
@@ -2870,6 +3367,10 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     });
     stage.addEventListener('pointermove', function(e){
       if (!(e.pointerId in pts)) return;
+      if (gestureStart && gestureStart.id === e.pointerId &&
+          Math.hypot(e.clientX - gestureStart.x, e.clientY - gestureStart.y) > 10){
+        gestureStart.moved = true;
+      }
       pts[e.pointerId] = { x: e.clientX, y: e.clientY };
       if (ptsCount === 2){
         var arr = ptsList();
@@ -2885,6 +3386,28 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
       }
     });
     function release(e){
+      var gesture = gestureStart && gestureStart.id === e.pointerId ? gestureStart : null;
+      if (gesture && ptsCount === 1 && gesture.type === 'touch'){
+        var dx = e.clientX - gesture.x, dy = e.clientY - gesture.y;
+        if (phScale === 1 && Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy)){
+          showPhoto(phIndex + (dx < 0 ? 1 : -1));
+          lastPhotoTap = null;
+        } else if (phScale === 1 && dy > 72 && dy > Math.abs(dx)){
+          closePhoto();
+          lastPhotoTap = null;
+        } else if (!gesture.moved && Math.abs(dx) < 12 && Math.abs(dy) < 12){
+          var now = Date.now();
+          if (lastPhotoTap && now - lastPhotoTap.at < 320 &&
+              Math.abs(e.clientX - lastPhotoTap.x) < 40 &&
+              Math.abs(e.clientY - lastPhotoTap.y) < 40){
+            zoomTo(phScale > 1 ? 1 : 2.5, e.clientX, e.clientY);
+            lastPhotoTap = null;
+          } else {
+            lastPhotoTap = { x:e.clientX, y:e.clientY, at:now };
+          }
+        }
+      }
+      if (gesture) gestureStart = null;
       if (e.pointerId in pts){ delete pts[e.pointerId]; ptsCount--; }
       dragFrom = null;
       if (ptsCount === 1 && phScale > 1){
@@ -2895,6 +3418,8 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     stage.addEventListener('pointerup', release);
     stage.addEventListener('pointercancel', release);
 
+    root.querySelector('.ph__prev').addEventListener('click', function(){ showPhoto(phIndex - 1); });
+    root.querySelector('.ph__next').addEventListener('click', function(){ showPhoto(phIndex + 1); });
     root.querySelector('.tv__close').addEventListener('click', closePhoto);
     root.querySelector('.tv__backdrop').addEventListener('click', closePhoto);
 
@@ -2910,24 +3435,47 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     });
 
     root.img = img;
+    root.photoCount = root.querySelector('.ph__count');
+    root.syncPhotoNav = function(){
+      var hidden = phList.length < 2;
+      root.querySelector('.ph__prev').hidden = hidden;
+      root.querySelector('.ph__next').hidden = hidden;
+      root.photoCount.textContent = hidden ? '' : (phIndex + 1) + ' / ' + phList.length;
+    };
     root.reset = function(){ phScale = 1; phX = 0; phY = 0; apply(); };
     return root;
   }
 
   function openPhoto(src, alt, opener){
+    var seen = {};
+    phList = [].slice.call(document.querySelectorAll('.entry__photo,.hero__fig img'))
+      .filter(function(image){
+        if (!image.src || seen[image.src]) return false;
+        seen[image.src] = true;
+        return true;
+      }).map(function(image){ return { src:image.src, alt:image.alt || '' }; });
+    phIndex = phList.findIndex(function(image){ return image.src === src; });
+    if (phIndex < 0){ phList.push({ src:src, alt:alt || '' }); phIndex = phList.length - 1; }
     if (!ph){
       ph = buildPhotoViewer();
       document.addEventListener('keydown', onPhotoKey);
     }
     phReturn = opener || null;
-    ph.img.src = src;
-    ph.img.alt = alt || '';
-    ph.reset();
+    showPhoto(phIndex);
     ph.hidden = false;
     document.body.style.overflow = 'hidden';
     var main = document.getElementById('main');
     if (main) main.setAttribute('aria-hidden', 'true');
     ph.querySelector('.tv__close').focus();
+  }
+
+  function showPhoto(index){
+    if (!ph || !phList.length) return;
+    phIndex = (index + phList.length) % phList.length;
+    ph.img.src = phList[phIndex].src;
+    ph.img.alt = phList[phIndex].alt || '';
+    ph.reset();
+    ph.syncPhotoNav();
   }
 
   function closePhoto(){
@@ -2938,11 +3486,14 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     var main = document.getElementById('main');
     if (main) main.removeAttribute('aria-hidden');
     if (phReturn && phReturn.focus) phReturn.focus();
+    phList = [];
   }
 
   function onPhotoKey(e){
     if (!ph || ph.hidden) return;
     if (e.key === 'Escape') closePhoto();
+    else if (e.key === 'ArrowLeft'){ showPhoto(phIndex - 1); e.preventDefault(); }
+    else if (e.key === 'ArrowRight'){ showPhoto(phIndex + 1); e.preventDefault(); }
   }
 
   // Открытие по клику или по Enter/Пробелу — работает и для фото в шапке,
@@ -2960,16 +3511,20 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     openPhoto(img.src, img.alt, img);
   });
 
-  function buildPoster(item, list, date){
+  function buildPoster(item, list, date, postId){
     var round = item.type === 'round';
 
     var slot = -1;
-    if (list){ slot = list.length; list.push({ item:item, date:date }); }
+    if (list){ slot = list.length; list.push({ item:item, date:date, postId:postId || '' }); }
 
     var root = document.createElement('button');
     root.type = 'button';
     root.className = 'pl' + (round ? ' pl--round' : '');
-    root.setAttribute('aria-label', (round ? 'Проиграть кружочек' : 'Проиграть видео') + (date ? ' от ' + date : ''));
+    var baseLabel = (round ? 'Проиграть кружочек' : 'Проиграть видео') + (date ? ' от ' + date : '');
+    root.setAttribute('aria-label', baseLabel);
+    root.dataset.baseLabel = baseLabel;
+    root.dataset.postId = postId || '';
+    if (postId && loadMap(WATCHED)[postId]) root.classList.add('is-watched');
 
     var stage = document.createElement('span');
     stage.className = 'pl__stage';
@@ -2997,6 +3552,11 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     var cap = document.createElement('span');
     cap.className = 'pl__cap';
     cap.textContent = round ? 'кружочек' : 'видео';
+    var badge = document.createElement('span');
+    badge.className = 'pl__watched';
+    badge.textContent = '✓ Досмотрено';
+    badge.hidden = !(postId && loadMap(WATCHED)[postId]);
+    cap.appendChild(badge);
     root.appendChild(cap);
 
     root.addEventListener('click', function(){
@@ -3005,7 +3565,7 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     return root;
   }
 
-  function buildMedia(item, list, date){
+  function buildMedia(item, list, date, postId){
     if (item.type === 'photo'){
       var img = document.createElement('img');
       img.className = 'entry__photo';
@@ -3029,7 +3589,7 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
       audio.setAttribute('aria-label', 'Голосовое сообщение из дневника');
       return audio;
     }
-    return buildPoster(item, list, date);
+    return buildPoster(item, list, date, postId);
   }
 
   function normalize(post){
@@ -3111,7 +3671,7 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
       box.className = 'media';
       var onlyPhotos = post.media.every(function(m){ return m.type === 'photo'; });
       if (onlyPhotos && post.media.length > 1) box.className += ' media--pair';
-      post.media.forEach(function(item){ box.appendChild(buildMedia(item, mediaList, post.date)); });
+      post.media.forEach(function(item){ box.appendChild(buildMedia(item, mediaList, post.date, post.id)); });
       body.appendChild(box);
     }
 
@@ -3233,6 +3793,7 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
 
   function renderInto(target, posts, limit, withPermalink){
     target.innerHTML = '';
+    target.setAttribute('aria-busy', 'false');
     var frag = document.createDocumentFragment();
     var shown = 0;
     var tagStats = {};
@@ -3270,7 +3831,17 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
     if (!empty){
       empty = document.createElement('p');
       empty.className = 'feed__empty feed__empty--filter';
-      empty.textContent = 'В этой рубрике пока нет записей.';
+      empty.appendChild(document.createTextNode('В этой рубрике пока нет записей.'));
+      var reset = document.createElement('button');
+      reset.type = 'button';
+      reset.className = 'feed__reset';
+      reset.textContent = 'Сбросить фильтр';
+      reset.addEventListener('click', function(){
+        applyTagFilter('all', 'Все');
+        var all = filtersEl && filtersEl.querySelector('[data-tag="all"]');
+        if (all) all.focus();
+      });
+      empty.appendChild(reset);
       empty.hidden = true;
       railEl.appendChild(empty);
     }
@@ -3482,13 +4053,21 @@ body{ background-image: radial-gradient(58rem 40rem at 8% -10%, rgba(160,105,45,
         // Открыли сайт сразу по ссылке на запись — докручиваем, как только
         // лента впервые отрисовалась (до этого момента карточки ещё нет).
         scrollToPost(postIdFromHash());
+        postsRendered = true;
+        if (pendingScrollRestore !== null){
+          window.scrollTo({ top:pendingScrollRestore, behavior:'auto' });
+          pendingScrollRestore = null;
+        }
         enableFonts();
       })
       .catch(function(err){
         enableFonts();
         railEl.innerHTML = '';
+        railEl.setAttribute('aria-busy', 'false');
         railEl.appendChild(failure(err));
-        if (latestEl){ latestEl.innerHTML = ''; latestEl.appendChild(failure(err)); }
+        if (latestEl){ latestEl.innerHTML = ''; latestEl.setAttribute('aria-busy', 'false'); latestEl.appendChild(failure(err)); }
+        var projectShelf = document.getElementById('projectVideoShelf');
+        if (projectShelf){ projectShelf.innerHTML = ''; projectShelf.setAttribute('aria-busy', 'false'); projectShelf.appendChild(failure(err)); }
         if (filtersEl) filtersEl.hidden = true;
         if (filtersStatusEl) filtersStatusEl.hidden = true;
       });

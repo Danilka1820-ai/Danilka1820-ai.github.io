@@ -28,7 +28,7 @@ const MEDIA_PUBLIC = 'assets/posts';
 // Меняется, когда меняются настройки сжатия: старые файлы тогда перекачиваются
 // и проходят обработку заново.
 const MEDIA_RECIPE = 'v11-round1080';
-const RECIPE_FILE = path.join(MEDIA_DIR, '.recipe');
+const RECIPE_FILE = path.join(ROOT, '.github', 'telegram-media-recipe');
 
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 

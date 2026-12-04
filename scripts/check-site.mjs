@@ -247,7 +247,7 @@ const SITE_ORIGIN = 'https://www.sarykov.ru';
 // играющим поверх нового раздела: hashchange менял вкладку, не закрывая
 // модалку. Ловим регресс на уровне кода, а не только живым кликом.
 шаг('смена адреса закрывает окно просмотра и фото', () => {
-  const слушатель = код.match(/window\.addEventListener\('hashchange',\s*function\s*\(\)\s*\{[\s\S]{0,300}?\}\);/);
+  const слушатель = код.match(/window\.addEventListener\('hashchange',\s*function\(event\)\{([\s\S]*?)\n\s*\}\);/);
   if (!слушатель) throw new Error('не нашёл обработчик hashchange');
   if (!/closeTheater\(\)/.test(слушатель[0]) || !/closePhoto\(\)/.test(слушатель[0])) {
     throw new Error('hashchange больше не закрывает окно просмотра/фото — видео может остаться играть поверх смененного раздела');
@@ -286,6 +286,93 @@ const SITE_ORIGIN = 'https://www.sarykov.ru';
   const playing = код.match(/addEventListener\('playing',[\s\S]{0,300}?\}\);/);
   if (!playing || !/сторожить\(\)/.test(playing[0])) {
     throw new Error('сторож не запускается после начала воспроизведения');
+  }
+});
+
+шаг('горячие клавиши работают только внутри открытого плеера', () => {
+  const start = код.indexOf('function onTheaterKey(e)');
+  const end = код.indexOf('function openTheater(list', start);
+  const handler = start >= 0 && end > start ? код.slice(start, end) : '';
+  const нужно = [
+    /isEditableTarget\(e\.target\)/,
+    /ArrowRight/,
+    /ArrowLeft/,
+    /k === 'j'[\s\S]{0,60}tv\.nudge\(-10\)/,
+    /k === 'l'[\s\S]{0,60}tv\.nudge\(10\)/,
+    /tv\.changeRate\(-1\)/,
+    /tv\.changeRate\(1\)/,
+    /seekPart\(Number\(k\) \/ 10\)/,
+    /tv__theatre/,
+    /tv__help/,
+  ];
+  if (нужно.some((re) => !re.test(handler))) {
+    throw new Error('не хватает клавиш J/L, стрелок, скорости, позиций, режима кино, справки или защиты полей ввода');
+  }
+});
+
+шаг('позиция видео сохраняется на запись и предлагает продолжение', () => {
+  const нужно = [
+    /sarykov-video-progress/,
+    /sarykov-video-watched/,
+    /function persistProgress\(force\)/,
+    /timeupdate',\s*function\(\)\s*\{\s*paint\(\);\s*persistProgress\(false\)/,
+    /Продолжить с /,
+    /tv__continue/,
+    /tv__restart/,
+    /markPostWatched\(entry\.postId\)/,
+  ];
+  if (нужно.some((re) => !re.test(код))) {
+    throw new Error('пропало сохранение позиции, предложение продолжить или отметка досмотренной записи');
+  }
+});
+
+шаг('буферизация, повторы ошибки и следующий ролик доступны', () => {
+  if (!/addEventListener\('waiting',\s*function\(\)\s*\{\s*root\.classList\.add\('is-waiting'\)/.test(код) ||
+      !/tv__again/.test(код) || !/nextCountdownValue = 5/.test(код) ||
+      !/tv__cancelNext/.test(код) || !/prefs\.autoNext === true/.test(код)) {
+    throw new Error('нужны состояние ожидания, повтор ошибки и отключённый по умолчанию отменяемый автопереход на 5 секунд');
+  }
+});
+
+шаг('плеер доступен на касании и не добавляет download/cast controls', () => {
+  if (!/\.pl__track\{\s*min-height:24px;/.test(стили) ||
+      !/@media \(hover:none\),\(pointer:coarse\)[\s\S]*?\.pl__btn[^\{]*\{[^}]*width:44px;\s*height:44px/.test(стили)) {
+    throw new Error('дорожка перемотки и кнопки плеера должны иметь достаточную сенсорную цель');
+  }
+  if (!/\.tv__bar\{[^}]*max-width:900px/.test(стили) ||
+      !/@media \(max-width:900px\)[\s\S]*?\.tv__bar\{[^}]*flex-wrap:wrap/.test(стили) ||
+      !/width:min\(900px,92vw\)/.test(стили)) {
+    throw new Error('панель управления должна помещать все кнопки и переноситься до узких экранов');
+  }
+  if (!/\.tv__help\{[^}]*position:fixed;[^}]*top:max\(16px,env\(safe-area-inset-top/.test(стили)) {
+    throw new Error('справка плеера должна оставаться внутри видимой области');
+  }
+  if (!/controlsList="nodownload noremoteplayback" disableRemotePlayback/.test(html) ||
+      /disablePictureInPicture/.test(html) || /<video\b[^>]*\scontrols(?:\s|>)/i.test(html)) {
+    throw new Error('скрытые нативные элементы не должны возвращать скачивание, трансляцию или дублирующий интерфейс');
+  }
+  if (!/pipBtn\.hidden = !\(nativePip \|\| webkitPip\)/.test(код)) {
+    throw new Error('кнопка PiP должна появляться только при поддержке браузером');
+  }
+});
+
+шаг('касания и просмотр фото не перехватывают страницу', () => {
+  if (!/now - lastTouchTap\.at < 320/.test(код) ||
+      !/part < 1 \/ 3/.test(код) || !/dy > 76/.test(код) ||
+      !/showPhoto\(phIndex \+ \(dx < 0 \? 1 : -1\)\)/.test(код) ||
+      !/zoomTo\(phScale \* \(d \/ pinchStart\)/.test(код)) {
+    throw new Error('нужны жесты seek/закрытия видео, пролистывание фото и pinch zoom');
+  }
+});
+
+шаг('видео и изображения используют только origin сайта', () => {
+  // Ищем в исходном HTML: удаление JS-комментариев может спутать `//` в regex literal с комментарием.
+  const safe = html.match(/function isSafeMediaUrl\(url\)\{([\s\S]{0,180}?)\}/);
+  const video = html.match(/'<video\b[^']*'/);
+  if (!safe || !safe[1].includes('\\/assets\\/') || !video ||
+      /(?:src|poster)="https?:\/\//i.test(video[0]) ||
+      !/media-src 'self'/.test(html)) {
+    throw new Error('медиа и плеер должны оставаться self-hosted без внешних origin');
   }
 });
 

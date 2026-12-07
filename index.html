@@ -34,7 +34,7 @@
 <title>Данил Сарыков — IT-портфолио, проекты и личный дневник</title>
 <meta name="author" content="Данил Сарыков">
 <meta name="description" content="IT-портфолио Данила Сарыкова: проекты, личный дневник, фотографии и видеоархив.">
-<meta name="theme-color" content="#0B1017">
+<meta name="theme-color" content="#EEF3F7">
 <link rel="canonical" href="https://www.sarykov.ru/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ru_RU">
@@ -1144,6 +1144,83 @@ html.thin .tv__help,html.thin .tv__ended,html.thin .tv__resume{
 }
 @media (prefers-reduced-transparency:reduce){
   .tv__help,.tv__ended,.tv__resume{ -webkit-backdrop-filter:none; backdrop-filter:none; }
+}
+
+/* Светлая liquid-glass тема. Сохраняем тот же стеклянный рельеф,
+   но меняем оптическую среду: светлый воздух вместо ночной заливки,
+   тёмная типографика для читаемости и полупрозрачные белые грани. */
+:root{
+  color-scheme:light;
+  --paper:#EEF3F7;
+  --paper-lift:#FFFFFF;
+  --ink:#18212B;
+  --ink-2:#4A5A69;
+  --ink-3:#667789;
+  --ink-inverse:#18212B;
+  --rule:#CBD6DF;
+  --lamp:#C47B32;
+  --lamp-ink:#9E5A1F;
+  --pane:linear-gradient(157deg,rgba(255,255,255,.86),rgba(255,255,255,.46));
+  --pane-edge:rgba(95,124,145,.24);
+  --pane-glow:inset 0 1px 0 rgba(255,255,255,.96),inset 1px 0 0 rgba(255,255,255,.58),inset 0 -14px 26px -22px rgba(87,112,134,.18);
+  --pane-lift:0 24px 48px -28px rgba(64,91,112,.24),0 3px 10px -6px rgba(64,91,112,.12);
+  --glass-tint:linear-gradient(160deg,rgba(255,255,255,.84),rgba(240,246,250,.68));
+  --glass-panel:linear-gradient(160deg,rgba(255,255,255,.96),rgba(238,245,249,.92));
+  --glass-blur:blur(24px) saturate(1.55);
+  --glass-stroke:rgba(255,255,255,.82);
+  --glass-glow:inset 0 1px 0 rgba(255,255,255,.98),inset 1px 0 0 rgba(255,255,255,.64),inset 0 -1px 0 rgba(91,112,128,.10);
+  --glass-drop:0 12px 32px -14px rgba(72,96,116,.30);
+  --glass-drop-elevated:0 30px 60px -24px rgba(72,96,116,.34),0 4px 14px -8px rgba(72,96,116,.18);
+}
+html:not(.thin) body{
+  background-image:
+    radial-gradient(58rem 40rem at 8% -10%,rgba(242,196,116,.34),transparent 62%),
+    radial-gradient(52rem 38rem at 96% 2%,rgba(145,190,224,.38),transparent 62%),
+    radial-gradient(46rem 42rem at 80% 78%,rgba(184,166,224,.24),transparent 64%),
+    radial-gradient(44rem 36rem at 16% 92%,rgba(137,204,208,.22),transparent 62%),
+    linear-gradient(180deg,rgba(255,255,255,.74),rgba(238,243,247,.90));
+}
+html:not(.thin) .top{
+  background:rgba(238,243,247,.58);
+  border-bottom-color:rgba(255,255,255,.18);
+}
+html:not(.thin) .top.is-stuck{
+  background:linear-gradient(180deg,rgba(255,255,255,.84),rgba(240,246,250,.72));
+  border-bottom-color:rgba(112,137,156,.20);
+  box-shadow:0 14px 34px -18px rgba(72,96,116,.28),inset 0 1px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgba(91,112,128,.08);
+}
+html:not(.thin) .top__nav{
+  background:var(--glass-panel);
+  border-color:rgba(255,255,255,.86);
+}
+html:not(.thin) .glass-real{
+  background:
+    radial-gradient(18rem 12rem at var(--mx,28%) var(--my,8%),rgba(255,255,255,.88),rgba(255,255,255,0) 68%),
+    linear-gradient(157deg,rgba(255,255,255,.78),rgba(228,238,244,.48));
+  -webkit-backdrop-filter:blur(18px) saturate(1.55) brightness(1.03);
+  backdrop-filter:blur(18px) saturate(1.55) brightness(1.03);
+  border-color:rgba(255,255,255,.88);
+  box-shadow:
+    0 30px 64px -30px rgba(72,96,116,.28),
+    0 4px 14px -8px rgba(72,96,116,.14),
+    inset 0 1px 0 rgba(255,255,255,.98),
+    inset 0 -1px 0 rgba(91,112,128,.10),
+    0 0 0 1px rgba(255,255,255,.42);
+}
+html:not(.thin) .btn,
+html:not(.thin) .social__link,
+html:not(.thin) .up,
+html:not(.thin) .tv__close,
+html:not(.thin) .tv__nav,
+html:not(.thin) .tv__bar{
+  background:var(--glass-tint);
+  border-color:rgba(255,255,255,.88);
+  box-shadow:var(--glass-drop),var(--glass-glow);
+  color:var(--ink);
+}
+html:not(.thin) .foot{
+  background:rgba(255,255,255,.58);
+  border-top-color:rgba(112,137,156,.18);
 }
 </style>
 </head>
@@ -3042,9 +3119,16 @@ html.thin .tv__help,html.thin .tv__ended,html.thin .tv__resume{
 
   function levels(item){
     var out = [];
-    if (item.src) out.push({ src:item.src, w:item.w, h:item.h, size:item.size });
-    if (item.srcMid) out.push({ src:item.srcMid, w:item.wMid, h:item.hMid, size:item.sizeMid });
-    if (item.srcLow) out.push({ src:item.srcLow, w:item.wLow, h:item.hLow, size:item.sizeLow });
+    var originalHeight = Number(item.h || 0);
+    if (item.src && (originalHeight === 0 || originalHeight >= 720)){
+      out.push({ src:item.src, w:item.w, h:item.h, size:item.size });
+    }
+    var midHeight = Number(item.hMid || 0);
+    if (item.srcMid && (midHeight === 0 || midHeight >= 720)){
+      out.push({ src:item.srcMid, w:item.wMid, h:item.hMid, size:item.sizeMid });
+    }
+    // 360p и 512p больше не входят в меню качества. Для роликов ниже 720p
+    // качественный список скрывается полностью.
     return out;
   }
 
@@ -3076,8 +3160,9 @@ html.thin .tv__help,html.thin .tv__ended,html.thin .tv__resume{
     var wrap = tv.querySelector('.tv__quality');
     var menu = tv.querySelector('.tv__qualityMenu');
     var all = levels(entry.item);
-    // Меньше двух уровней — выбирать не из чего, список прячется сам.
-    if (all.length < 2){ wrap.hidden = true; menu.hidden = true; return; }
+    // Ниже 720p исходник и низкие варианты скрываются; при одном 720p+
+    // меню остаётся с одним качественным вариантом.
+    if (all.length < 1){ wrap.hidden = true; menu.hidden = true; return; }
     wrap.hidden = false;
 
     var here = all[tv.level] || all[0];

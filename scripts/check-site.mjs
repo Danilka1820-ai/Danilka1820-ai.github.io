@@ -512,6 +512,7 @@ const SITE_ORIGIN = 'https://www.sarykov.ru';
   if (!/width:\s*kind === 'round' \? 360 : 640/.test(сборщик)) throw new Error('пропала лёгкая версия 360p');
   if (!/class="tv__qualityMenu"[^>]*role="menu"/.test(html)) throw new Error('выбор качества больше не раскрывается списком');
   if (!/tv__qualityHead/.test(html)) throw new Error('меню качества не оформлено как раздел «Качество»');
+  if (!/originalHeight === 0 \|\| originalHeight >= 720/.test(html)) throw new Error('плеер может показывать качество ниже 720p');
 });
 
 шаг('шрифты подключаются после ленты', () => {

@@ -208,6 +208,29 @@ def _optimize_image(path: Path) -> None:
     tmp.unlink(missing_ok=True)
 
 
+def _video_codec(path: Path) -> str:
+    if not HAS_FFMPEG:
+        return ""
+    result = subprocess.run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=codec_name",
+            "-of",
+            "csv=p=0",
+            str(path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.stdout.strip().lower() if result.returncode == 0 else ""
+
+
 def _make_video_variant(
     path: Path,
     width: int,
@@ -234,17 +257,15 @@ def _make_video_variant(
             "-crf",
             str(crf),
             "-preset",
-            "veryfast",
+            "slow",
             "-profile:v",
-            "main",
+            "high",
             "-pix_fmt",
             "yuv420p",
             "-c:a",
             "aac",
             "-b:a",
-            "64k" if suffix == "low" else "96k",
-            "-ac",
-            "1",
+            "128k",
             "-movflags",
             "+faststart",
             str(temporary),
@@ -263,39 +284,51 @@ def _make_video_variant(
 def _optimize_video(path: Path, kind: str) -> None:
     if not HAS_FFMPEG:
         return
-    tmp = path.with_name(f"{path.stem}.tmp.mp4")
-    max_width = 1080 if kind == "round" else 1920
-    crf = 32 if kind == "round" else 28
-    ok = _run_ffmpeg(
-        [
-            "-i",
-            str(path),
-            "-vf",
-            f"scale='min({max_width},iw)':-2",
-            "-c:v",
-            "libx264",
-            "-crf",
-            str(crf),
-            "-preset",
-            "veryfast",
-            "-profile:v",
-            "main",
-            "-pix_fmt",
-            "yuv420p",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "64k" if kind == "round" else "96k",
-            "-ac",
-            "1",
-            "-movflags",
-            "+faststart",
-            str(tmp),
-        ]
-    )
+    tmp = path.with_name(f"{path.stem}.original.tmp.mp4")
+    codec = _video_codec(path)
+    if codec == "h264":
+        ok = _run_ffmpeg(
+            [
+                "-i",
+                str(path),
+                "-map",
+                "0",
+                "-c",
+                "copy",
+                "-movflags",
+                "+faststart",
+                str(tmp),
+            ]
+        )
+    else:
+        ok = _run_ffmpeg(
+            [
+                "-i",
+                str(path),
+                "-map",
+                "0:v:0",
+                "-map",
+                "0:a?",
+                "-c:v",
+                "libx264",
+                "-crf",
+                "18",
+                "-preset",
+                "slow",
+                "-profile:v",
+                "high",
+                "-pix_fmt",
+                "yuv420p",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "192k",
+                "-movflags",
+                "+faststart",
+                str(tmp),
+            ]
+        )
     if ok and tmp.exists() and tmp.stat().st_size > 1024:
-        # Prefer the transcoded H.264 output even if slightly larger; browser
-        # compatibility matters more than a marginal size increase.
         tmp.replace(path)
     else:
         tmp.unlink(missing_ok=True)
@@ -374,6 +407,11 @@ def _download_thumbnail(
 
 def _reuse_video_entry(entry: dict, source: Path, kind: str) -> dict:
     reused = dict(entry)
+    _optimize_video(source, kind)
+    reused["size"] = source.stat().st_size
+    dims = _video_dimensions(source)
+    if dims:
+        reused["w"], reused["h"] = dims
     variants = (
         ("srcMid", "sizeMid", "wMid", "hMid", 720 if kind == "round" else 1280, 28, "mid"),
         (

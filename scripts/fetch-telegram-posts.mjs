@@ -27,7 +27,7 @@ const MEDIA_PUBLIC = 'assets/posts';
 
 // Меняется, когда меняются настройки сжатия: старые файлы тогда перекачиваются
 // и проходят обработку заново.
-const MEDIA_RECIPE = 'v11-round1080';
+const MEDIA_RECIPE = 'v12-original-quality';
 const RECIPE_FILE = path.join(ROOT, '.github', 'telegram-media-recipe');
 
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
@@ -88,28 +88,27 @@ async function optimizeVideo(file, kind) {
   const tmp = `${file}.tmp.mp4`;
 
   const codec = videoCodec(file);
-  // H.264 понимают все браузеры; всё остальное переводим в него обязательно,
-  // даже если файл от этого немного потяжелеет.
-  const mustConvert = codec && codec !== 'h264';
-
-  const ok = tool(FFMPEG, [
-    '-y', '-loglevel', 'error', '-i', file,
-    // Обычное видео сохраняем вплоть до Full HD, кружочки — до 1080×1080: в
-    // полный экран кружок растягивается почти во весь монитор (см. CSS
-    // .tv.is-fs .tv__win--round), и прежний потолок 540 обрезал реальное
-    // качество исходника даже там, где Telegram снял крупнее. Дополнительные
-    // 720p и 360p дают плееру честный выбор для ноутбука и слабого
-    // соединения; исходники меньшего размера никогда не растягиваем вверх.
-    '-vf', `scale='min(${round ? 1080 : 1920},iw)':-2`,
-    '-c:v', 'libx264', '-crf', round ? '32' : '28', '-preset', 'veryfast',
-    '-profile:v', 'main', '-pix_fmt', 'yuv420p',
-    '-c:a', 'aac', '-b:a', round ? '64k' : '96k', '-ac', '1',
-    '-movflags', '+faststart', tmp,
-  ]);
-  if (ok && mustConvert && (await sizeOf(tmp)) > 1024) {
+  // H.264 уже совместим с браузером: переносим индекс moov в начало,
+  // сохраняя оригинальное разрешение, кадр и исходный поток без перекодирования.
+  const ok = codec === 'h264'
+    ? tool(FFMPEG, [
+        '-y', '-loglevel', 'error', '-i', file,
+        '-map', '0', '-c', 'copy', '-movflags', '+faststart', tmp,
+      ])
+    : tool(FFMPEG, [
+        '-y', '-loglevel', 'error', '-i', file,
+        '-map', '0:v:0', '-map', '0:a?',
+        '-c:v', 'libx264', '-crf', '18', '-preset', 'slow',
+        '-profile:v', 'high', '-pix_fmt', 'yuv420p',
+        '-c:a', 'aac', '-b:a', '192k',
+        '-movflags', '+faststart', tmp,
+      ]);
+  if (ok && (await sizeOf(tmp)) > 1024) {
     const before = await sizeOf(file);
     await rename(tmp, file);
-    console.log(`    перевёл ${codec} → h264: ${Math.round(before / 1024)} → ${Math.round((await sizeOf(file)) / 1024)} KB`);
+    console.log(codec === 'h264'
+      ? `    оригинал h264 готов к быстрой перемотке: ${Math.round(before / 1024)} KB`
+      : `    перевёл ${codec} → h264 без изменения разрешения: ${Math.round(before / 1024)} → ${Math.round((await sizeOf(file)) / 1024)} KB`);
     return;
   }
   if (ok && (await keepIfSmaller(file, tmp, 'сжал'))) return;

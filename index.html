@@ -693,12 +693,16 @@ to{opacity:1; transform:none}
 .tv__rate span, .tv__hd span{ font-size:11px; }
 .tv__quality{ position:relative; flex:0 0 auto; }
 .tv__quality .tv__hd{ width:auto; min-width:48px; padding:0 10px; border-radius:999px; }
-.tv__qualityMenu{ position:absolute; right:0; bottom:calc(100% + 10px); z-index:5; min-width:142px; padding:6px; margin:0; list-style:none; border:1px solid var(--glass-stroke); border-radius:14px; background:rgba(248,247,243,.96); box-shadow:0 18px 45px rgba(17,21,27,.22); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
+.tv__qualityMenu{ position:absolute; right:0; bottom:calc(100% + 12px); z-index:5; min-width:220px; max-width:min(280px,calc(100vw - 32px)); padding:8px 8px 10px; margin:0; list-style:none; border:1px solid rgba(255,255,255,.16); border-radius:16px; background:rgba(10,12,15,.94); color:var(--ink-inverse); box-shadow:0 28px 70px -24px rgba(0,0,0,.92), inset 0 1px 0 rgba(255,255,255,.10); -webkit-backdrop-filter:blur(20px) saturate(1.25); backdrop-filter:blur(20px) saturate(1.25); }
 .tv__qualityMenu[hidden]{ display:none; }
-.tv__qualityOption{ width:100%; display:flex; align-items:center; justify-content:space-between; gap:14px; padding:9px 10px; border:0; border-radius:9px; cursor:pointer; background:transparent; color:var(--ink); font:500 11px/1.2 var(--mono); }
-.tv__qualityOption:hover,.tv__qualityOption:focus-visible{ background:rgba(17,21,27,.08); outline:0; }
-.tv__qualityOption[aria-checked="true"]{ color:var(--lamp); background:rgba(166,55,38,.08); }
-.tv__qualitySize{ color:var(--ink-2); font-weight:400; }
+.tv__qualityHead{ height:42px; display:flex; align-items:center; gap:10px; padding:0 8px 5px; border-bottom:1px solid rgba(255,255,255,.10); color:#fff; font:500 14px/1.2 var(--serif); }
+.tv__qualityBack{ width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; border:0; border-radius:50%; background:transparent; color:#fff; cursor:pointer; font:400 24px/1 var(--serif); }
+.tv__qualityBack:hover,.tv__qualityBack:focus-visible{ background:rgba(255,255,255,.12); outline:0; }
+.tv__qualityOption{ width:100%; min-height:46px; display:flex; align-items:center; justify-content:flex-end; gap:14px; padding:9px 12px; border:0; border-radius:8px; cursor:pointer; background:transparent; color:#fff; font:500 14px/1.2 var(--serif); }
+.tv__qualityOption:hover,.tv__qualityOption:focus-visible{ background:rgba(255,255,255,.10); outline:0; }
+.tv__qualityOption[aria-checked="true"]{ color:#fff; background:transparent; }
+.tv__qualityOption[aria-checked="true"]::before{ content:'✓'; order:-2; margin-right:auto; color:var(--lamp-ink); font-family:var(--mono); font-size:14px; }
+.tv__qualitySize{ color:rgba(255,255,255,.58); font:400 10px/1.2 var(--mono); }
 /* На узком экране дорожке в одном ряду с кнопками остаётся десяток точек —
    перематывать пальцем нечего. Отправляем её на свою строку. */ @media (max-width:900px){ /* Кнопки по центру и с просветом между строками: на самых узких экранах ряд
      из семи всё равно не помещается, и без этого последняя пара сваливалась
@@ -2441,6 +2445,11 @@ html.thin .tv__help,html.thin .tv__ended,html.thin .tv__resume{
       qualityBtn.setAttribute('aria-expanded', String(!qualityMenu.hidden));
     });
     qualityMenu.addEventListener('click', function(e){
+      if (e.target.closest('[data-quality-back]')){
+        closeQuality();
+        qualityBtn.focus();
+        return;
+      }
       var option = e.target.closest('[data-level]');
       if (!option) return;
       var это = сейчас();
@@ -3044,30 +3053,8 @@ html.thin .tv__help,html.thin .tv__ended,html.thin .tv__resume{
      геометрия окна, а не текущая разметка — в момент выбора кадр ещё не
      разложен и намерил бы ерунду. */
   function pickLevel(item, полныйЭкран){
-    var all = levels(item);
-    if (all.length < 2) return 0;
-    if (THIN) return all.length - 1;          // экономия трафика — самый лёгкий
-    if (!item.w || !item.h) return 0;
-
-    var round = item.type === 'round';
-    // В полном экране кадр занимает весь монитор, а не тысячу точек окна —
-    // иначе Full HD не выбрался бы никогда, и на весь экран растягивался бы
-    // кадр 720p.
-    var availW = полныйЭкран
-      ? (round ? Math.min(window.innerHeight, window.innerWidth) : window.innerWidth)
-      : round
-        ? Math.min(window.innerHeight * 0.68, window.innerWidth * 0.74)
-        : Math.min(window.innerWidth * 0.92, 1000);
-    var availH = полныйЭкран ? window.innerHeight : (round ? availW : window.innerHeight * 0.68);
-    var shownW = Math.min(availW, availH * (item.w / item.h));
-
-    // Плотность выше двух на глаз уже не отличить, а файл тяжелее вдвое.
-    var density = Math.min(window.devicePixelRatio || 1, 2);
-    // Допуск: уровень принимается, если покрывает четыре пятых нужного. На
-    // глаз разницы нет, а файл втрое легче. Без допуска телефону не хватало
-    // буквально нескольких точек — и он качал полную версию.
-    var need = shownW * density * 0.8;
-    for (var i = all.length - 1; i > 0; i--) if (all[i].w >= need) return i;
+    // Исходный Telegram-файл всегда открывается первым. Дополнительные
+    // уровни остаются только для ручного выбора зрителя в меню качества.
     return 0;
   }
 
@@ -3100,9 +3087,16 @@ html.thin .tv__help,html.thin .tv__ended,html.thin .tv__resume{
     var сейчас = имя(here) + (megabytes(here.size) ? ' · ' + megabytes(here.size) : '');
     btn.setAttribute('aria-label', 'Качество: ' + сейчас + '. Открыть список');
     btn.title = сейчас;
-    menu.innerHTML = all.map(function(level, index){
+    var варианты = all.slice().sort(function(a,b){
+      return (b.h || b.w || 0) - (a.h || a.w || 0);
+    });
+    var originalIndex = all.indexOf(варианты[0]);
+    menu.innerHTML = '<div class="tv__qualityHead"><button type="button" class="tv__qualityBack" data-quality-back aria-label="Закрыть список качества">‹</button><span>Качество</span></div>' +
+      варианты.map(function(level){
+      var index = all.indexOf(level);
+      var title = имя(level) + (index === originalIndex ? ' · Оригинал' : '');
       return '<button type="button" class="tv__qualityOption" role="menuitemradio" aria-checked="' +
-        (index === tv.level) + '" data-level="' + index + '"><span>' + имя(level) +
+        (index === tv.level) + '" data-level="' + index + '"><span>' + title +
         '</span><span class="tv__qualitySize">' + (megabytes(level.size) || '') + '</span></button>';
     }).join('');
   }

@@ -533,6 +533,36 @@ class BotApiCycleTests(unittest.TestCase):
 
             self.assertTrue(download.call_args.kwargs["force_download"])
 
+    def test_h264_video_is_remuxed_without_resampling(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "video.mp4"
+            source.write_bytes(b"video")
+            with (
+                patch.object(cycle, "HAS_FFMPEG", True),
+                patch.object(cycle, "_video_codec", return_value="h264"),
+                patch.object(cycle, "_run_ffmpeg", return_value=False) as ffmpeg,
+            ):
+                cycle._optimize_video(source, "video")
+        args = ffmpeg.call_args.args[0]
+        self.assertIn("-c", args)
+        self.assertIn("copy", args)
+        self.assertNotIn("-vf", args)
+
+    def test_non_h264_video_is_transcoded_without_resampling(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "video.mp4"
+            source.write_bytes(b"video")
+            with (
+                patch.object(cycle, "HAS_FFMPEG", True),
+                patch.object(cycle, "_video_codec", return_value="hevc"),
+                patch.object(cycle, "_run_ffmpeg", return_value=False) as ffmpeg,
+            ):
+                cycle._optimize_video(source, "video")
+        args = ffmpeg.call_args.args[0]
+        self.assertIn("-crf", args)
+        self.assertEqual(args[args.index("-crf") + 1], "18")
+        self.assertNotIn("-vf", args)
+
     def test_unchanged_video_repairs_only_missing_variant(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

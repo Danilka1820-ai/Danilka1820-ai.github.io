@@ -40,6 +40,12 @@ def valid_configuration_api(token, method, payload=None, timeout=35):
 
 
 class BotApiCycleTests(unittest.TestCase):
+    def test_workflow_polls_every_minute(self):
+        workflow = Path(__file__).parents[1] / ".github" / "workflows" / "telegram-gemini-bot.yml"
+        content = workflow.read_text(encoding="utf-8")
+        self.assertIn("- cron: '* * * * *'", content)
+        self.assertNotIn("- cron: '2-57/5 * * * *'", content)
+
     def test_ack_is_after_successful_persistence_and_pages_request_is_not_a_prerequisite(self):
         workflow = Path(__file__).parents[1] / ".github" / "workflows" / "telegram-gemini-bot.yml"
         content = workflow.read_text(encoding="utf-8")

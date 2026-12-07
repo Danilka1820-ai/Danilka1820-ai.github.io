@@ -11,8 +11,9 @@ import { readFileSync, existsSync, readdirSync, statSync, lstatSync } from 'node
 import { createHash } from 'node:crypto';
 import { Script } from 'node:vm';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = new URL('..', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ошибки = [];
 const предупреждения = [];
 const порядок = [];
@@ -38,10 +39,7 @@ function безКомментариев(текст){
 }
 /* Разметка без скриптов: строки внутри кода — не ссылки страницы. */
 const разметка = безКомментариев(html.replace(/<script[\s\S]*?<\/script>/gi, ' '));
-const стили = [
-  ...(html.match(/<style[\s\S]*?<\/style>/gi) || []),
-  readFileSync(ROOT + 'assets/css/living-diary.css', 'utf8'),
-].join('\n');
+const стили = (html.match(/<style[\s\S]*?<\/style>/gi) || []).join('\n');
 const код = безКомментариев(html);
 
 /* ── 1. Синтаксис скриптов внутри страницы ──
@@ -84,12 +82,6 @@ const код = безКомментариев(html);
       throw new Error(имя + ' — ' + суть.trim());
     }
   }
-});
-
-шаг('дополнительный клиентский JavaScript без синтаксических ошибок', () => {
-  const путь = ROOT + 'assets/js/atmosphere.js';
-  const рез = spawnSync(process.execPath, ['--check', путь], { encoding: 'utf8' });
-  if (рез.status !== 0) throw new Error(рез.stderr.trim() || 'node --check завершился с ошибкой');
 });
 
 /* ── 2. Ни одного обращения к чужому серверу ──
@@ -242,8 +234,8 @@ const SITE_ORIGIN = 'https://www.sarykov.ru';
   const ожидание = стили.match(/\.tv__wait\s*\{([^}]*)\}/);
   const загрузка = стили.match(/\.tv\.is-waiting\s+\.tv__wait\s*\{([^}]*)\}/);
   const игра = стили.match(/\.tv\.is-playing\s+\.tv__big\s*\{([^}]*)\}/);
-  if (!ожидание || !/display:\s*none/.test(ожидание[1]) ||
-      !загрузка || !/display:\s*block/.test(загрузка[1])) {
+  if (!ожидание || !/opacity:\s*0/.test(ожидание[1]) ||
+      !загрузка || !/opacity:\s*1/.test(загрузка[1])) {
     throw new Error('индикатор загрузки видео должен быть виден только при ожидании');
   }
   if (!игра || !/pointer-events:\s*none/.test(игра[1])) {
@@ -255,7 +247,7 @@ const SITE_ORIGIN = 'https://www.sarykov.ru';
 // играющим поверх нового раздела: hashchange менял вкладку, не закрывая
 // модалку. Ловим регресс на уровне кода, а не только живым кликом.
 шаг('смена адреса закрывает окно просмотра и фото', () => {
-  const слушатель = код.match(/window\.addEventListener\('hashchange',\s*function\s*\(\)\s*\{[\s\S]{0,300}?\}\);/);
+  const слушатель = код.match(/window\.addEventListener\('hashchange',\s*function\(event\)\{([\s\S]*?)\n\s*\}\);/);
   if (!слушатель) throw new Error('не нашёл обработчик hashchange');
   if (!/closeTheater\(\)/.test(слушатель[0]) || !/closePhoto\(\)/.test(слушатель[0])) {
     throw new Error('hashchange больше не закрывает окно просмотра/фото — видео может остаться играть поверх смененного раздела');
@@ -297,6 +289,93 @@ const SITE_ORIGIN = 'https://www.sarykov.ru';
   }
 });
 
+шаг('горячие клавиши работают только внутри открытого плеера', () => {
+  const start = код.indexOf('function onTheaterKey(e)');
+  const end = код.indexOf('function openTheater(list', start);
+  const handler = start >= 0 && end > start ? код.slice(start, end) : '';
+  const нужно = [
+    /isEditableTarget\(e\.target\)/,
+    /ArrowRight/,
+    /ArrowLeft/,
+    /k === 'j'[\s\S]{0,60}tv\.nudge\(-10\)/,
+    /k === 'l'[\s\S]{0,60}tv\.nudge\(10\)/,
+    /tv\.changeRate\(-1\)/,
+    /tv\.changeRate\(1\)/,
+    /seekPart\(Number\(k\) \/ 10\)/,
+    /tv__theatre/,
+    /tv__help/,
+  ];
+  if (нужно.some((re) => !re.test(handler))) {
+    throw new Error('не хватает клавиш J/L, стрелок, скорости, позиций, режима кино, справки или защиты полей ввода');
+  }
+});
+
+шаг('позиция видео сохраняется на запись и предлагает продолжение', () => {
+  const нужно = [
+    /sarykov-video-progress/,
+    /sarykov-video-watched/,
+    /function persistProgress\(force\)/,
+    /timeupdate',\s*function\(\)\s*\{\s*paint\(\);\s*persistProgress\(false\)/,
+    /Продолжить с /,
+    /tv__continue/,
+    /tv__restart/,
+    /markPostWatched\(entry\.postId\)/,
+  ];
+  if (нужно.some((re) => !re.test(код))) {
+    throw new Error('пропало сохранение позиции, предложение продолжить или отметка досмотренной записи');
+  }
+});
+
+шаг('буферизация, повторы ошибки и следующий ролик доступны', () => {
+  if (!/addEventListener\('waiting',\s*function\(\)\s*\{\s*root\.classList\.add\('is-waiting'\)/.test(код) ||
+      !/tv__again/.test(код) || !/nextCountdownValue = 5/.test(код) ||
+      !/tv__cancelNext/.test(код) || !/prefs\.autoNext === true/.test(код)) {
+    throw new Error('нужны состояние ожидания, повтор ошибки и отключённый по умолчанию отменяемый автопереход на 5 секунд');
+  }
+});
+
+шаг('плеер доступен на касании и не добавляет download/cast controls', () => {
+  if (!/\.pl__track\{\s*min-height:24px;/.test(стили) ||
+      !/@media \(hover:none\),\(pointer:coarse\)[\s\S]*?\.pl__btn[^\{]*\{[^}]*width:44px;\s*height:44px/.test(стили)) {
+    throw new Error('дорожка перемотки и кнопки плеера должны иметь достаточную сенсорную цель');
+  }
+  if (!/\.tv__bar\{[^}]*max-width:900px/.test(стили) ||
+      !/@media \(max-width:900px\)[\s\S]*?\.tv__bar\{[^}]*flex-wrap:wrap/.test(стили) ||
+      !/width:min\(900px,92vw\)/.test(стили)) {
+    throw new Error('панель управления должна помещать все кнопки и переноситься до узких экранов');
+  }
+  if (!/\.tv__help\{[^}]*position:fixed;[^}]*top:max\(16px,env\(safe-area-inset-top/.test(стили)) {
+    throw new Error('справка плеера должна оставаться внутри видимой области');
+  }
+  if (!/controlsList="nodownload noremoteplayback" disableRemotePlayback/.test(html) ||
+      /disablePictureInPicture/.test(html) || /<video\b[^>]*\scontrols(?:\s|>)/i.test(html)) {
+    throw new Error('скрытые нативные элементы не должны возвращать скачивание, трансляцию или дублирующий интерфейс');
+  }
+  if (!/pipBtn\.hidden = !\(nativePip \|\| webkitPip\)/.test(код)) {
+    throw new Error('кнопка PiP должна появляться только при поддержке браузером');
+  }
+});
+
+шаг('касания и просмотр фото не перехватывают страницу', () => {
+  if (!/now - lastTouchTap\.at < 320/.test(код) ||
+      !/part < 1 \/ 3/.test(код) || !/dy > 76/.test(код) ||
+      !/showPhoto\(phIndex \+ \(dx < 0 \? 1 : -1\)\)/.test(код) ||
+      !/zoomTo\(phScale \* \(d \/ pinchStart\)/.test(код)) {
+    throw new Error('нужны жесты seek/закрытия видео, пролистывание фото и pinch zoom');
+  }
+});
+
+шаг('видео и изображения используют только origin сайта', () => {
+  // Ищем в исходном HTML: удаление JS-комментариев может спутать `//` в regex literal с комментарием.
+  const safe = html.match(/function isSafeMediaUrl\(url\)\{([\s\S]{0,180}?)\}/);
+  const video = html.match(/'<video\b[^']*'/);
+  if (!safe || !safe[1].includes('\\/assets\\/') || !video ||
+      /(?:src|poster)="https?:\/\//i.test(video[0]) ||
+      !/media-src 'self'/.test(html)) {
+    throw new Error('медиа и плеер должны оставаться self-hosted без внешних origin');
+  }
+});
+
 шаг('у каждого раздела есть главный заголовок', () => {
   const нет = [];
   const ids = ['home','diary','about','contacts'];
@@ -318,8 +397,8 @@ const SITE_ORIGIN = 'https://www.sarykov.ru';
 });
 
 шаг('крестик плеера остаётся доступным на телефоне', () => {
-  if (!/@media \(max-width: 680px\)[\s\S]*?\.tv__close\s*\{\s*top:\s*\.5rem;\s*right:\s*\.5rem;/.test(стили) ||
-      !/@media \(max-height: 500px\)\s*\{\s*\.tv__close\s*\{\s*top:\s*\.5rem;\s*right:\s*\.5rem;/.test(стили)) {
+  if (!/@media \(max-width:\s*720px\)[\s\S]*?\.tv__close\s*\{\s*top:\s*-52px;/.test(стили) ||
+      !/@media \(max-height:500px\)\s*\{\s*\.tv__close\s*\{\s*top:8px;\s*right:8px;/.test(стили)) {
     throw new Error('крестик окна плеера должен оставаться внутри экрана на телефонах и в альбомной ориентации');
   }
 });
@@ -329,12 +408,14 @@ const SITE_ORIGIN = 'https://www.sarykov.ru';
    медиафайлов нет. Здесь караулим то, что уже накапливалось. */
 шаг('нет одинаковых файлов среди своих', () => {
   const свои = ['.', 'scripts', 'assets/fonts', 'assets/images', 'assets/icons'];
+  const псевдонимыИнструкций = new Set(['CLAUDE.md', 'GEMINI.md', 'QWEN.md']);
   const хэши = new Map();
   const дубли = [];
   for (const папка of свои){
     for (const имя of readdirSync(папка)){
       const путь = папка === '.' ? имя : папка + '/' + имя;
-      if (имя.startsWith('.') || lstatSync(путь).isSymbolicLink()) continue;
+      if (имя.startsWith('.') || псевдонимыИнструкций.has(имя) ||
+          lstatSync(путь).isSymbolicLink()) continue;
       if (!statSync(путь).isFile()) continue;
       const h = createHash('md5').update(readFileSync(путь)).digest('hex');
       if (хэши.has(h)) дубли.push(путь + ' == ' + хэши.get(h));
@@ -345,18 +426,39 @@ const SITE_ORIGIN = 'https://www.sarykov.ru';
 });
 
 шаг('нет файлов, которых никто не читает', () => {
-  const мёртвые = ['assets/fonts/fonts.css'].filter((f) => existsSync(ROOT + f));
+  const мёртвые = [
+    'assets/fonts/fonts.css',
+    'assets/css/living-diary.css',
+    'assets/js/atmosphere.js',
+    'assets/posts/.recipe',
+  ].filter((f) => existsSync(ROOT + f));
   if (мёртвые.length){
     throw new Error('эти файлы никто не подключает, их незачем держать:\n      ' + мёртвые.join('\n      '));
   }
 });
 
 /* ── 6. Быстрая загрузка ── */
-шаг('экономный режим гасит стекло', () => {
+шаг('стеклянный дизайн и доступные режимы сохранены', () => {
+  const блюры = (стили.match(/(^|[^-\w])backdrop-filter\s*:\s*(?!none)/g) || []).length;
+  if (блюры < 18) throw new Error(`ожидалось не меньше 18 стеклянных поверхностей, найдено ${блюры}`);
+  if (!/\.nav__pill\s*\{[^}]*backdrop-filter/.test(стили) ||
+      !/\.tv__backdrop\s*\{[^}]*backdrop-filter/.test(стили)) {
+    throw new Error('стеклянная капсула навигации и окно плеера должны иметь размытие');
+  }
+  if (!/\.glass-real\s*\{/.test(стили) || !/--glass-blur\s*:/.test(стили)) {
+    throw new Error('нет токенов и многослойного оформления жидкого стекла');
+  }
+  if (!/prefers-reduced-transparency\s*:\s*reduce/.test(стили) ||
+      !/prefers-reduced-motion\s*:\s*reduce/.test(стили)) {
+    throw new Error('системные режимы уменьшения прозрачности и движения должны сохраниться');
+  }
+});
+
+шаг('экономный режим отключает эффекты стекла', () => {
   if (!/\.thin body\s*\{[^}]*background-image:\s*none/.test(стили)){
     throw new Error('html.thin больше не убирает световой фон');
   }
-  if (!/\.thin \.top\s*\{[^}]*backdrop-filter:\s*none/.test(стили)){
+  if (!/html\.thin \.top[^{]*\{[^}]*backdrop-filter:\s*none/.test(стили)){
     throw new Error('html.thin больше не отключает размытия');
   }
 });
@@ -373,39 +475,21 @@ const SITE_ORIGIN = 'https://www.sarykov.ru';
   }
 });
 
-шаг('дизайн-система и настройки эффектов подключены', () => {
-  if (!/<link rel="stylesheet" href="\/assets\/css\/living-diary\.css">/.test(html)) {
-    throw new Error('index.html не подключает общую дизайн-систему');
-  }
-  if (!/id="weatherFx"/.test(html) || !/pointer-events:\s*none/.test(стили)) {
-    throw new Error('дождевой слой должен быть декоративным и не перехватывать клики');
-  }
-  if (!/id="effectsToggle"/.test(html) || !/id="transparencyToggle"/.test(html) ||
-      !/prefers-reduced-motion:\s*reduce/.test(стили) ||
-      !/prefers-reduced-transparency:\s*reduce/.test(стили)) {
-    throw new Error('не найдены настройки эффектов или системные режимы доступности');
-  }
-  const atmosphere = readFileSync(ROOT + 'assets/js/atmosphere.js', 'utf8');
-  if (!/visibilitychange/.test(atmosphere) || !/localStorage/.test(atmosphere) ||
-      !/catch\s*\(/.test(atmosphere)) {
-    throw new Error('эффекты должны останавливаться в фоновой вкладке и работать без localStorage');
-  }
-});
-
-шаг('ошибка загрузки дневника предлагает повтор', () => {
-  if (!/Повторить загрузку/.test(html) || !/loadFrom\(0\)\.then\(renderPosts\)\.catch\(showLoadFailure\)/.test(html)) {
-    throw new Error('для повторного запроса данных дневника нужна работающая кнопка');
+шаг('ошибка загрузки дневника предлагает запасной источник', () => {
+  if (!/Не получилось загрузить записи/.test(html) || !/a\.textContent = 'Telegram'/.test(html)) {
+    throw new Error('ошибка загрузки должна сообщать о ней и давать ссылку на дневник в Telegram');
   }
   if (!/Записей пока нет\./.test(html) || /!Array\.isArray\(posts\)\s*\|\|\s*!posts\.length/.test(html)) {
     throw new Error('пустой список записей должен показывать отдельное пустое состояние, а не ошибку загрузки');
   }
 });
 
-шаг('404 использует общую дизайн-систему и настройки', () => {
+шаг('404 сохраняет стеклянный стиль и доступность', () => {
   const page = readFileSync(ROOT + '404.html', 'utf8');
-  if (!page.includes('/assets/css/living-diary.css') ||
-      !page.includes('id="effectsToggle"') || !page.includes('id="transparencyToggle"')) {
-    throw new Error('404.html не использует общие стили и настройки оформления');
+  if (!/backdrop-filter:\s*blur/.test(page) ||
+      !/prefers-reduced-transparency:\s*reduce/.test(page) ||
+      !/100dvh/.test(page) || !/:focus-visible/.test(page)) {
+    throw new Error('404.html должна сохранить стекло, reduced transparency, dvh и видимый focus');
   }
 });
 
@@ -514,6 +598,16 @@ const SITE_ORIGIN = 'https://www.sarykov.ru';
   }
 });
 
+шаг('рецепт обработки медиа хранится отдельно от каталога медиа', () => {
+  const сборщик = readFileSync(ROOT + 'scripts/fetch-telegram-posts.mjs', 'utf8');
+  const marker = ROOT + '.github/telegram-media-recipe';
+  const recipe = сборщик.match(/const MEDIA_RECIPE = '([^']+)'/);
+  if (!recipe || !existsSync(marker) || readFileSync(marker, 'utf8').trim() !== recipe[1] ||
+      !/const RECIPE_FILE = path\.join\(ROOT, '\.github', 'telegram-media-recipe'\)/.test(сборщик)) {
+    throw new Error('версия рецепта должна совпадать с маркером резервной сверки вне assets/posts');
+  }
+});
+
 шаг('sitemap совпадает с последней записью', () => {
   const posts = JSON.parse(readFileSync(ROOT + 'data/posts.json', 'utf8'));
   const newest = posts.map((p) => new Date(p.datetime)).filter((d) => !Number.isNaN(d.getTime())).sort((a,b) => b-a)[0];
@@ -540,12 +634,19 @@ const SITE_ORIGIN = 'https://www.sarykov.ru';
   if (!generator.includes(`const SITE = '${SITE_ORIGIN}'`)) {
     throw new Error('генератор страниц записей использует другой домен');
   }
-  for (const entry of readdirSync(ROOT + 'dnevnik', { withFileTypes: true })) {
+  const entries = readdirSync(ROOT + 'dnevnik', { withFileTypes: true })
+    .filter((entry) => entry.isDirectory());
+  const posts = JSON.parse(readFileSync(ROOT + 'data/posts.json', 'utf8'));
+  if (entries.length !== posts.length) {
+    throw new Error(`создано ${entries.length} страниц дневника для ${posts.length} записей`);
+  }
+  for (const entry of entries) {
     if (!entry.isDirectory()) continue;
     const page = readFileSync(ROOT + 'dnevnik/' + entry.name + '/index.html', 'utf8');
-    if (!page.includes('<link rel="stylesheet" href="/assets/css/living-diary.css">') ||
-        !page.includes('id="effectsToggle"') || !page.includes('id="transparencyToggle"')) {
-      throw new Error(`страница дневника ${entry.name} не использует общий стиль и настройки`);
+    if (!/backdrop-filter:\s*blur/.test(page) ||
+        !page.includes('class="post-page__head"') ||
+        !page.includes('class="post-page__body entry__body"')) {
+      throw new Error(`страница дневника ${entry.name} не использует стеклянные панели`);
     }
     if (!page.includes(`<link rel="canonical" href="${SITE_ORIGIN}/dnevnik/`) ||
         !page.includes(`<meta property="og:url" content="${SITE_ORIGIN}/dnevnik/`)) {
